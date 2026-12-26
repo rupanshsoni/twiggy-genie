@@ -26,7 +26,7 @@ export interface SearchFilters {
 const FILLER = new Set(
   `a an the some any something anything me i we want need get order please for of with and or in to from food dish dishes meal item items
    lunch dinner breakfast snack restaurant restaurants place spicy mild light nice good best tasty near nearby veg-only vegetarian vegan
-   veg non nonveg jain cheap quick fast`.split(/\s+/),
+   veg non nonveg jain cheap quick fast plate plates`.split(/\s+/),
 );
 
 export const tokenize = (text: string) =>

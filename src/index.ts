@@ -8,7 +8,7 @@ const stopSimulator = startSimulator(services.orders);
 const server = createApp(services).listen(config.port, () => {
   console.log(`Twiggy is up on ${config.publicUrl}`);
   console.log(`  MCP      ${config.publicUrl}/mcp`);
-  console.log(`  Genie    ${config.llm ? `${config.llm.provider}/${config.llm.model}` : "rules engine (no LLM configured)"}`);
+  console.log(`  Genie    ${config.llm.map((m) => `${m.provider}/${m.model}`).join(", then ") || "rules engine (no model configured)"}`);
   console.log(`  Database ${config.databaseUrl ? "Postgres" : `embedded, ${config.pgliteDir}`}`);
 });
 

@@ -60,9 +60,9 @@ function openStream(res: Response) {
   return (event: object) => void res.write(`data: ${JSON.stringify(event)}\n\n`);
 }
 
-export function createApp(services: Services, options: { llm?: LlmConfig | null } = {}) {
+export function createApp(services: Services, options: { llm?: LlmConfig[] } = {}) {
   const { auth, catalog, cart, checkout, orders, groups, events } = services;
-  const genie = createGenie(services, options.llm === undefined ? config.llm : options.llm);
+  const genie = createGenie(services, options.llm ?? config.llm);
   const app = express();
   app.set("trust proxy", 1);
   app.disable("x-powered-by");

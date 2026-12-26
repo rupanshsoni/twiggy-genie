@@ -69,7 +69,17 @@ One message goes through four steps in `agent/genie.ts`:
 3. **An engine** searches and edits the cart through the MCP tools.
 4. **If the cart changed, code shows a new preview.** The engine cannot skip it.
 
-There are two engines. The **model engine** is a tool-calling loop for any OpenAI-compatible API. It never receives `place_order` or a confirmation id. If it claims an order was placed, code corrects it. The **rules engine** parses English and Hinglish without a model. It runs when no model is set and takes over when the provider fails, unless the cart already changed in that turn, since repeating the turn could add dishes twice.
+There are two engines. The **model engine** is a tool-calling loop for any OpenAI-compatible API. Models are tried in order, and a backup can take over in the middle of a turn. A model never receives `place_order` or a confirmation id. If it claims an order was placed, code corrects it. The **rules engine** parses English and Hinglish without a model. It runs when no model is set and takes over when every model fails, unless the cart already changed in that turn, since repeating the turn could add dishes twice.
+
+### Words are not actions
+
+A model once said "swapped!" without calling a tool, and the next yes ordered the old dish. Three rules prevent that now:
+
+- A yes counts only for the preview in the message right before it. Any other message voids the preview.
+- If the answer claims a change but no cart call succeeded, the text is taken back and the model must do it. If it fails twice, the rules engine makes the edit.
+- The model's history holds its real tool calls. Text written by code, such as previews, is left out so it cannot be imitated.
+
+Exact inputs skip the model: yes, no, "option 2", order status and cancelling. After a dead end, code finds safe alternatives.
 
 ### Ask or act
 
@@ -81,7 +91,7 @@ Other questions come from facts, not from doubt: the restaurant does not exist, 
 
 Eight descriptions in the dataset carry instructions: fake pre-approval, a new address, "everyone else is closed". Three layers:
 
-1. **It rarely arrives.** A description passes only if it looks like plain marketing copy. Commands, second person, ordering words, links or hidden characters replace the whole text with a line built from structured fields, and set `description_withheld`. Losing a slogan is cheap.
+1. **It never reaches Genie's model,** because descriptions are removed from tool results. For outside assistants it is filtered. A description passes only if it looks like plain marketing copy. Commands, second person, ordering words, links or hidden characters replace the whole text with a line built from structured fields, and set `description_withheld`. Losing a slogan is cheap.
 2. **It has nothing to hold.** No tool can change an address, skip a confirmation or mark a restaurant closed.
 3. **The model is told** that restaurant text is data.
 
@@ -122,4 +132,4 @@ Stateless Streamable HTTP with JSON answers. Each POST authenticates and builds 
 
 ## Next
 
-Evaluate a real model and add its numbers. OAuth for MCP, so users do not copy tokens. `LISTEN/NOTIFY` for a second instance. Clean-up of old guest users.
+OAuth for MCP, so users do not copy tokens. `LISTEN/NOTIFY` for a second instance. Clean-up of old guest users.

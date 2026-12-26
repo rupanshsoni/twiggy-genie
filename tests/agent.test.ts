@@ -106,7 +106,7 @@ describe("model engine", () => {
       });
     }).listen(0);
     const baseUrl = `http://127.0.0.1:${(provider.address() as AddressInfo).port}`;
-    app = await startTwiggy({ llm: { provider: "fake", baseUrl, apiKey: "k", model: "m", priceIn: 1, priceOut: 10 } });
+    app = await startTwiggy({ llm: ["main", "backup"].map((model) => ({ provider: "fake", baseUrl, apiKey: "k", model, priceIn: 1, priceOut: 10 })) });
   });
   afterAll(async () => {
     await app.stop();
@@ -152,9 +152,36 @@ describe("model engine", () => {
     expect(requests).toHaveLength(0);
     expect(await orders(app, token)).toHaveLength(1);
   });
-  it("falls back to the rules engine when the provider is down", async () => {
+  it("a change the model only claims is taken back, and a yes never orders the old preview", async () => {
+    const token = await app.evalToken({ diet: "veg", city: "Bengaluru" });
+    const say = talker(app, token);
+    script({ tools: [["add_to_cart", { dish_id: "D0001" }]] }, { text: "Added." });
+    await say("mysore dosa");
+    // Lies twice, then the rules engine makes the change.
+    script({ text: "Updated, you have three now." }, { text: "Updated to three!" });
+    const fixed = await say("make it three");
+    expect(fixed.events.some((e) => e.type === "retract")).toBe(true);
+    expect(fixed.cart.items[0].quantity).toBe(3);
+    // Describes something else without touching the cart: the pending preview must be void.
+    script({ text: "Jeera Rice it is, shall I order?" });
+    await say("I would rather have rice");
+    const yes = await say("yes");
+    expect(await orders(app, token)).toHaveLength(0);
+    expect(yes.events.some((e) => e.type === "preview")).toBe(true);
+    await say("yes");
+    expect((await orders(app, token))[0].items[0].quantity).toBe(3);
+  });
+  it("the backup model finishes the turn when the first one fails", async () => {
     const say = talker(app, await app.evalToken({ diet: "veg", city: "Bengaluru" }));
-    script({ status: 429 });
+    script({ tools: [["add_to_cart", { dish_id: "D0001" }]] }, { status: 503 }, { text: "Added a dosa." });
+    const reply = await say("a mysore dosa");
+    expect(requests.map((r) => r.model)).toEqual(["main", "main", "backup"]);
+    expect(reply.done).toMatchObject({ engine: "llm", fallback: false, model: "fake/backup" });
+    expect(reply.cart.item_count).toBe(1);
+  });
+  it("falls back to the rules engine when every provider is down", async () => {
+    const say = talker(app, await app.evalToken({ diet: "veg", city: "Bengaluru" }));
+    script({ status: 429 }, { status: 429 });
     const reply = await say("masala dosa");
     expect(reply.done).toMatchObject({ engine: "rules", fallback: true });
     expect(reply.cart.item_count).toBe(1);

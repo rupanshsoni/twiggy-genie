@@ -8,6 +8,8 @@ services:
     healthCheckPath: /api/health
     envVars:
       - { key: DATABASE_URL, sync: false }   # Neon connection string. Without it, data is lost on every restart.
-      - { key: LLM_PROVIDER, sync: false }   # gemini | groq | openrouter
-      - { key: LLM_API_KEY, sync: false }
-      - { key: LLM_MODEL, sync: false }
+      - key: LLM_MODELS                      # Tried in this order. The rules engine is the last resort.
+        value: "openrouter:qwen/qwen4-35b-a3b,nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b,groq:qwen/qwen3.8-27b"
+      - { key: OPENROUTER_API_KEY, sync: false }
+      - { key: NVIDIA_API_KEY, sync: false }
+      - { key: GROQ_API_KEY, sync: false }

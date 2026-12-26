@@ -21,6 +21,7 @@ export type ChatEvent =
   | { type: "tool_start"; id: number; name: string; args: Record<string, unknown> }
   | { type: "tool_end"; id: number; ok: boolean; summary: string; ms: number }
   | { type: "text"; delta: string }
+  | { type: "retract" }
   | { type: "done"; conversation_id: string; engine: string; fallback: boolean; latency_ms: number }
   | { type: "error"; message: string };
 export interface Suggestions { title: string; picks: Array<{ dish_id: string; dish: string; price: number; restaurant: string; eta_minutes: number; prompt: string }>; usual: { restaurant: { name: string }; dishes: Array<{ name: string }> } | null }

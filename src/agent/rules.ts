@@ -10,14 +10,14 @@ import type { CartView, Option, SearchResult, Turn } from "./turn.js";
 const QUESTION = "What are you in the mood for: biryani, Chinese, South Indian, something sweet, or a dish by name?";
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
-const toOptions = (result: SearchResult, perRestaurant = 1): Option[] =>
+export const toOptions = (result: SearchResult, perRestaurant = 1): Option[] =>
   result.restaurants.flatMap((r) =>
     r.matching_dishes.slice(0, perRestaurant).map((d) => ({
       dish_id: d.id, name: d.name, restaurant: r.name, price: d.price, eta_minutes: d.eta_minutes, spice_level: d.spice_level, rating: d.rating,
     })),
   );
 
-function offer(turn: Turn, options: Option[], quantity = 1) {
+export function offer(turn: Turn, options: Option[], quantity = 1) {
   turn.state.options = options.slice(0, 4);
   turn.state.optionQuantity = quantity;
   turn.emit({ type: "options", options: turn.state.options });
@@ -113,8 +113,12 @@ async function findFood(turn: Turn, request: FoodRequest, mode: "add" | "replace
   }
 }
 
-/** Nothing fits. Say exactly why, then offer something that does. Nothing goes into the cart without the user. */
-async function noMatch(turn: Turn, request: FoodRequest, result: SearchResult) {
+/**
+ * Nothing fits. Say exactly why, then offer something that does. Nothing goes into the cart without the user.
+ * With `explained`, a model has already given the reason and only the alternatives are added.
+ */
+export async function noMatch(turn: Turn, request: FoodRequest, result: SearchResult, explained = false) {
+  const explain = (text: string) => { if (!explained) turn.say(text); };
   const wanted = filters(turn, request);
   const label = request.query || request.cuisine || "that";
   const attempts: Array<Record<string, unknown>> = [];
@@ -122,21 +126,21 @@ async function noMatch(turn: Turn, request: FoodRequest, result: SearchResult) {
   if (result.blocked_matches.length) {
     // Lead with the clearest reason: a dish that fails one rule, not three.
     const unsafe = [...result.blocked_matches].sort((a, b) => a.reason.length - b.reason.length).slice(0, 2);
-    turn.say(`I can't order that for you. ${unsafe.map((b) => b.reason).join(" ")}`);
+    explain(`I can't order that for you. ${unsafe.map((b) => b.reason).join(" ")}`);
     const badWords = new Set(turn.state.avoid.concat(result.applied.allergens_avoided).flatMap((a) => tokenize(a)));
     const softer = tokenize(request.query).filter((t) => !badWords.has(t)).join(" ");
     if (softer && softer !== request.query) attempts.push({ ...wanted, query: softer, cuisine: undefined });
     attempts.push({ ...wanted, query: undefined, cuisine: request.cuisine ?? unsafe[0]!.cuisine });
   } else if (result.near_misses.over_price) {
-    turn.say(`Nothing matches ${label} within ₹${result.applied.max_price}${request.quantity > 1 ? " each" : ""}. These come closest on price.`);
+    explain(`Nothing matches ${label} within ₹${result.applied.max_price}${request.quantity > 1 ? " each" : ""}. These come closest on price.`);
     attempts.push({ ...wanted, max_price: 100_000, sort_by: "price" });
   } else if (result.near_misses.too_slow) {
-    turn.say(`Nothing matching ${label} can arrive in ${request.maxEta} minutes. These are the fastest.`);
+    explain(`Nothing matching ${label} can arrive in ${request.maxEta} minutes. These are the fastest.`);
     attempts.push({ ...wanted, max_eta_minutes: undefined, sort_by: "eta" });
   } else if (result.near_misses.closed_restaurants) {
-    turn.say(`The places that serve ${label} are closed right now.`);
+    explain(`The places that serve ${label} are closed right now.`);
   } else {
-    turn.say(`I couldn't find ${label} in ${result.city}.`);
+    explain(`I couldn't find ${label} in ${result.city}.`);
     // "chicken biryani" in a city without biryani: something with chicken is closer than a random favourite.
     for (const word of tokenize(request.query)) attempts.push({ ...wanted, query: word });
   }

@@ -2,11 +2,12 @@ import { randomUUID } from "node:crypto";
 import type { LlmConfig } from "../config.js";
 import { allergensMentioned } from "../domain/allergens.js";
 import { AppError } from "../domain/errors.js";
+import { tokenize } from "../services/catalog.js";
 import type { Services } from "../services/index.js";
-import { isNo, isYes, moneyLimit } from "./language.js";
+import { isNo, isYes, moneyLimit, parseChoice, parseCommand, parseEdit, parseFoodRequest } from "./language.js";
 import { LlmUnavailable, runLlm, type ChatMessage } from "./llm.js";
 import { systemPrompt } from "./prompt.js";
-import { runRules } from "./rules.js";
+import { noMatch, offer, runRules, toOptions } from "./rules.js";
 import { type AgentEvent, type AgentState, type Preview, type TraceEntry, Turn, emptyState } from "./turn.js";
 
 export interface TurnSummary {
@@ -19,7 +20,12 @@ export interface TurnSummary {
   input_tokens: number;
   output_tokens: number;
   cost_usd: number;
+  /** The model that wrote the last answer. Null when code or the rules engine answered. */
+  model: string | null;
 }
+
+/** "I swapped it", "removed", "add kar diya". */
+const CLAIMS_CHANGE = /\b(added|updated|swapped|switched|removed|replaced|changed|emptied|cleared)\b|\bcart\b.{0,12}\bnow\b|\b(add|hata|badal|update|remove|change) kar di/i;
 
 const rupees = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 
@@ -32,7 +38,7 @@ export type Genie = ReturnType<typeof createGenie>;
  *  3. Otherwise an engine (model or rules) searches and edits the cart.
  *  4. If the cart changed, code shows a fresh preview. The engine cannot skip it.
  */
-export function createGenie(services: Services, llm: LlmConfig | null) {
+export function createGenie(services: Services, llm: LlmConfig[]) {
   const { db, auth, catalog } = services;
   const busy = new Set<string>();
 
@@ -95,26 +101,92 @@ export function createGenie(services: Services, llm: LlmConfig | null) {
     turn.say(message);
   }
 
+  /** Earlier messages with the tool calls that were really made, so the model sees that changes happen through tools. */
   async function history(conversationId: string): Promise<ChatMessage[]> {
-    const rows = await db.query<{ role: "user" | "assistant"; content: string }>(
-      "SELECT role, content FROM (SELECT * FROM messages WHERE conversation_id = $1 ORDER BY id DESC LIMIT 12) recent ORDER BY id",
+    const rows = await db.query<{ id: number; role: "user" | "assistant"; content: string; extras: { trace?: TraceEntry[]; model_text?: string | null } }>(
+      "SELECT id, role, content, extras FROM (SELECT * FROM messages WHERE conversation_id = $1 ORDER BY id DESC LIMIT 12) recent ORDER BY id",
       [conversationId],
     );
-    return rows.map((m) => ({ role: m.role, content: m.content }));
+    return rows.flatMap((m): ChatMessage[] => {
+      const answer: ChatMessage = { role: m.role, content: m.extras.model_text || m.content };
+      const steps = (m.extras.trace ?? []).filter((t) => t.name !== "place_order");
+      if (m.role === "user" || !steps.length) return [answer];
+      const id = (i: number) => `past_${m.id}_${i}`;
+      return [
+        {
+          role: "assistant", content: null,
+          tool_calls: steps.map((t, i) => ({
+            id: id(i), type: "function", function: { name: t.name, arguments: JSON.stringify(t.args) },
+            // Gemini's documented placeholder for calls that carry no signature. Other providers never see it.
+            extra_content: { google: { thought_signature: "skip_thought_signature_validator" } },
+          })),
+        },
+        ...steps.map((t, i): ChatMessage => ({ role: "tool", tool_call_id: id(i), content: t.summary })),
+        answer,
+      ];
+    });
+  }
+
+  /**
+   * The model describes dishes in prose. When it leaves the cart alone, code turns what it found into cards the user can
+   * tap, so an answer never ends without a next step. If nothing was found, code looks for safe alternatives.
+   */
+  async function showOptions(turn: Turn, message: string) {
+    if (turn.cartChanged || turn.shownPreview) return;
+    turn.state.options = [];
+    const request = parseFoodRequest(message, catalog.vocabulary);
+    // Some models refuse from memory ("that contains egg") without a search. Look it up, so alternatives can be offered.
+    if (!turn.found && !turn.missed && tokenize(request.query).some((word) => catalog.vocabulary.has(word)) && /contain|allerg|can.t|cannot|couldn.t|avoid/i.test(turn.text)) {
+      await turn.call("search_restaurants", { query: request.query, limit: 5 });
+    }
+    if (!turn.found) {
+      // The reason for a refusal must not depend on the model remembering to give it.
+      const explained = !turn.missed?.blocked_matches.length || /contain|allerg|avoid|diet|vegetarian|jain/i.test(turn.text);
+      if (!explained) turn.say(" ");
+      if (turn.missed) await noMatch(turn, request, turn.missed, explained);
+      return;
+    }
+    const { quantity } = request;
+    const limit = turn.state.maxTotal ?? Infinity;
+    const all = toOptions(turn.found, 3).filter((o) => o.price * quantity <= limit);
+    const named = all.filter((o) => turn.text.includes(o.name));
+    const picks = named.length ? named : all.filter((o, i) => all.findIndex((x) => x.restaurant === o.restaurant) === i);
+    if (picks.length) offer(turn, picks.slice(0, 3), quantity);
   }
 
   async function runEngine(turn: Turn, userId: string, conversationId: string, message: string) {
-    if (!llm) {
+    // Tapping a card or answering "2" is exact. Code handles it, faster than a model and without a chance to misread it.
+    // Order status and cancelling are facts and actions about a real order, so they never depend on a model either.
+    const command = parseCommand(message);
+    if (!llm.length || parseChoice(message, turn.state.options.length) !== null || command === "track" || command === "cancel_order") {
       await runRules(turn, message, catalog.vocabulary);
       return { engine: "rules" as const, fallback: false };
     }
+    const cart = await services.cart.read(userId);
     try {
       const messages: ChatMessage[] = [
-        { role: "system", content: systemPrompt(await auth.profile(userId), turn.state) },
+        { role: "system", content: systemPrompt(await auth.profile(userId), turn.state, cart) },
         ...(await history(conversationId)),
         { role: "user", content: message },
       ];
       await runLlm(turn, llm, messages);
+      const falseClaim = () => !turn.mutated && CLAIMS_CHANGE.test(turn.text);
+      if (falseClaim()) {
+        // The model described a change it never made. Take the words back and have it done for real.
+        messages.push({ role: "assistant", content: turn.text }, { role: "user", content: "(No tool was called, so the cart is unchanged. Make the change with a tool now. If it is not possible, say so and do not claim a change.)" });
+        turn.retract();
+        await runLlm(turn, llm, messages);
+        if (falseClaim()) {
+          if (parseEdit(message)) {
+            turn.retract();
+            await runRules(turn, message, catalog.vocabulary);
+            return { engine: "rules" as const, fallback: true };
+          }
+          turn.say(" To be clear: your cart has not changed.");
+        }
+      }
+      turn.modelText = turn.text.trim();
+      if (!parseEdit(message)) await showOptions(turn, message);
       // The model has no way to order, so a claim that it did is always false. Correct it in the same message.
       if (/\border(ed)?\b.{0,25}\b(placed|confirmed|on its way)\b/i.test(turn.text) && !turn.trace.some((t) => t.name === "track_order")) {
         turn.say("\n\nTo be clear: nothing is ordered yet.");
@@ -162,6 +234,10 @@ export function createGenie(services: Services, llm: LlmConfig | null) {
       return { engine: "rules" as const, fallback: false };
     }
 
+    // A yes counts only for the preview in the message right before it. Without this, a model that says "swapped!" and
+    // does nothing would leave the old preview open, and the next yes would order the old dish.
+    state.preview = null;
+    state.askedToRaiseLimit = false;
     const outcome = await runEngine(turn, userId, conversationId, message);
     // Reuse the engine's own preview only if nothing happened after it.
     const last = turn.trace.at(-1);
@@ -171,7 +247,7 @@ export function createGenie(services: Services, llm: LlmConfig | null) {
   }
 
   return {
-    engine: llm ? { name: "llm" as const, model: `${llm.provider}/${llm.model}` } : { name: "rules" as const, model: null },
+    engine: llm[0] ? { name: "llm" as const, model: `${llm[0].provider}/${llm[0].model}` } : { name: "rules" as const, model: null },
 
     async chat(userId: string, input: { conversationId?: string; message: string }, emit: (event: AgentEvent) => void): Promise<TurnSummary> {
       const started = performance.now();
@@ -186,12 +262,12 @@ export function createGenie(services: Services, llm: LlmConfig | null) {
         await db.tx(async (q) => {
           await q.query("INSERT INTO messages (conversation_id, role, content) VALUES ($1,'user',$2)", [conversation.id, input.message]);
           await q.query("INSERT INTO messages (conversation_id, role, content, extras) VALUES ($1,'assistant',$2,$3::jsonb)", [
-            conversation.id, turn!.text.trim(), JSON.stringify({ trace: turn!.trace, cards: turn!.cards }),
+            conversation.id, turn!.text.trim(), JSON.stringify({ trace: turn!.trace, cards: turn!.cards, model_text: turn!.modelText }),
           ]);
           await q.query("UPDATE conversations SET state = $2::jsonb, updated_at = now() WHERE id = $1", [conversation.id, JSON.stringify(turn!.state)]);
         });
 
-        const { input_tokens, output_tokens } = turn.usage;
+        const { input_tokens, output_tokens, cost_usd, model } = turn.usage;
         return {
           conversation_id: conversation.id,
           ...outcome,
@@ -199,7 +275,8 @@ export function createGenie(services: Services, llm: LlmConfig | null) {
           latency_ms: Math.round(performance.now() - started),
           input_tokens,
           output_tokens,
-          cost_usd: llm ? (input_tokens * llm.priceIn + output_tokens * llm.priceOut) / 1e6 : 0,
+          cost_usd,
+          model,
         };
       } finally {
         busy.delete(userId);

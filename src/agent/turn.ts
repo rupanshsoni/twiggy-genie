@@ -57,6 +57,8 @@ export type AgentEvent =
   | { type: "tool_start"; id: number; name: string; args: Record<string, unknown> }
   | { type: "tool_end"; id: number; ok: boolean; summary: string; ms: number }
   | { type: "text"; delta: string }
+  /** The text so far was wrong and is taken back. The corrected answer follows. */
+  | { type: "retract" }
   | { type: "preview"; preview: Preview; second: boolean }
   | { type: "options"; options: Option[] }
   | { type: "order"; order: OrderView };
@@ -87,13 +89,20 @@ function summarize(name: string, result: ToolResult<any>): string {
  */
 export class Turn {
   readonly trace: TraceEntry[] = [];
-  readonly usage = { input_tokens: 0, output_tokens: 0, llm_calls: 0 };
+  readonly usage = { input_tokens: 0, output_tokens: 0, llm_calls: 0, cost_usd: 0, model: null as string | null };
   /** Structured parts of the reply, kept so a page reload shows them again. */
   readonly cards: AgentEvent[] = [];
   text = "";
+  /** Only what the model wrote. Previews and receipts written by code stay out of its history, or it starts to imitate them. */
+  modelText: string | null = null;
   cartChanged = false;
+  /** Some cart call succeeded, including one that emptied the cart. */
+  mutated = false;
   order: OrderView | null = null;
   shownPreview: Preview | null = null;
+  /** The last search of this message that found dishes, and the first one that found none. */
+  found: SearchResult | null = null;
+  missed: SearchResult | null = null;
 
   private constructor(
     readonly state: AgentState,
@@ -119,6 +128,11 @@ export class Turn {
   say(delta: string) {
     this.text += delta;
     this.emit({ type: "text", delta });
+  }
+
+  retract() {
+    this.text = "";
+    this.emit({ type: "retract" });
   }
 
   async call<N extends ToolName>(name: N, input: Record<string, unknown> = {}): Promise<ToolResult<ToolOutputs[N]>> {
@@ -149,9 +163,13 @@ export class Turn {
 
     if (!result.ok) result.error.message = result.error.message.replaceAll("this user", "you");
     if (result.ok && name === "search_restaurants") {
-      for (const b of (result.data as SearchResult).blocked_matches) b.reason = b.reason.replaceAll("this user", "you");
+      const search = result.data as SearchResult;
+      if (search.restaurants.length) this.found = search;
+      else this.missed ??= search;
+      for (const b of search.blocked_matches) b.reason = b.reason.replaceAll("this user", "you");
     }
     if (result.ok && MUTATING.has(name)) {
+      this.mutated = true;
       this.cartChanged = (result.data as CartView).item_count > 0;
       this.state.preview = null;
       this.state.askedToRaiseLimit = false;

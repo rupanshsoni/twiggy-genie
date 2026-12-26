@@ -17,6 +17,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p web/tsconfig.json --noEmit",
     "test": "vitest run",
     "eval": "tsx evals/intents.ts",
+    "eval:chat": "tsx evals/conversations.ts",
     "eval:mcp": "tsx evals/mcp-traps.ts",
     "token": "tsx evals/token.ts"
   },

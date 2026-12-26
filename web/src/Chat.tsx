@@ -118,6 +118,7 @@ export function Chat({ session, update, request }: { session: Session; update: L
     const onEvent = (event: ChatEvent) => {
       switch (event.type) {
         case "text": spoken += event.delta; return patch((m) => ({ ...m, text: m.text + event.delta }));
+        case "retract": spoken = ""; return patch((m) => ({ ...m, text: "" }));
         case "tool_start": return patch((m) => ({ ...m, steps: [...m.steps, event] }));
         case "tool_end": return patch((m) => ({ ...m, steps: m.steps.map((s) => (s.id === event.id ? { ...s, ok: event.ok, summary: event.summary, ms: event.ms } : s)) }));
         case "options":

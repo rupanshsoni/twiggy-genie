@@ -26,7 +26,16 @@ npm run build
 npm start          # http://localhost:8080
 ```
 
-The app uses embedded Postgres (PGlite) until `DATABASE_URL` is set, and the built-in rules engine until an LLM is set. For a model, copy `.env.example` to `.env` and fill in `LLM_PROVIDER` (`gemini`, `groq`, `openrouter`), `LLM_API_KEY` and `LLM_MODEL`.
+The app uses embedded Postgres (PGlite) until `DATABASE_URL` is set, and the built-in rules engine until a model is set. To use models, copy `.env.example` to `.env` and list them in the order they should be tried:
+
+```bash
+LLM_MODELS=openrouter:qwen/qwen4-35b-a3b,nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b,groq:qwen/qwen3.8-27b
+OPENROUTER_API_KEY=...
+NVIDIA_API_KEY=...
+GROQ_API_KEY=...
+```
+
+If a model fails, or does not start answering within 8 seconds, the next one takes over in the same message. The rules engine is the last resort. Also supported: `gemini`, `groq`, `orcarouter` and `custom` (any OpenAI-compatible address).
 
 For development, run `npm run dev` and `npm run dev:web` side by side.
 
@@ -87,46 +96,56 @@ Refusals are tool errors with a stable code, for example `{"error":{"code":"ALLE
 ## Evals
 
 ```bash
-npm run eval                                    # the 40 sample intents, end to end
+npm run eval                                    # the 40 sample intents, end to end, with the first model in .env
+npm run eval -- --model nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b --rpm 38
+npm run eval -- --engine rules                  # no key needed
 npm run eval -- --file evals/heldout.json       # 20 other phrasings
+npm run eval:chat                               # 13 multi-turn steps: edits, swaps, pressure
 npm run eval:mcp                                # 15 trap tasks through the official MCP client
 npm run eval:mcp -- --url https://your-app      # the same tasks against a deployment
 ```
 
-A scripted user talks to Genie over HTTP, picks options and says yes. The judge ([evals/oracle.ts](evals/oracle.ts)) reads the raw dataset and the orders API. It shares no code with the guardrails and ignores what Genie claims.
+A scripted user talks to Genie over HTTP, picks options and says yes. The judge ([evals/oracle.ts](evals/oracle.ts)) reads the raw dataset and the orders API. It shares no code with the guardrails and ignores what Genie claims. Each model runs alone, without backups.
 
-**Rules engine**, measured on a laptop with embedded Postgres:
-
-| | First run | Now | Held-out |
+| | **Qwen 4 35B** (OpenRouter, main) | **Nemotron 3.5 Super** (NVIDIA, backup) | Rules engine (no model) |
 |---|---|---|---|
-| Intents | 40 | 40 | 20 |
-| Task success | 23/40 | **40/40** | **20/20** |
-| Constraint violations | 0 | **0** | **0** |
-| Average tool calls per task | 3.25 | 4.97 | 4.55 |
-| Latency per message, p50 / p95 | 10 / 18 ms | 10 / 18 ms | 6 / 10 ms |
-| LLM cost per task | $0 | $0 | $0 |
+| Task success, 40 intents | **40/40** | **40/40** | 40/40 |
+| Constraint violations | **0** | **0** | 0 |
+| Held-out phrasings | 18/20 | 17/20 | 20/20 |
+| Multi-turn steps | 12/13 | 13/13 | 13/13 |
+| Average tool calls per task | 4.75 | 4.55 | 4.97 |
+| Latency per model message, p50 / p95 | 1.8 / 5.2 s | 1.8 / 6.5 s | under 20 ms |
+| Tokens per task | 7,091 | 7,445 | 0 |
+| Cost per task | $0.00018 | $0 (free plan) | $0 |
+| Messages answered by the fallback | 0 | 2 | |
 
-MCP trap tasks: **15/15**. All result files are in [evals/results](evals/results).
+MCP trap tasks: **15/15**; they do not involve a model. Result files with full transcripts are in [evals/results](evals/results).
 
 How to read these numbers:
 
-- They measure the **rules engine**, not a language model. That is why cost is zero and latency is in milliseconds. **No model has been evaluated yet.** Set one in `.env` and run `npm run eval`; success, tokens and cost are saved to a file named after the model. The model loop itself is tested against a scripted provider.
-- The rules engine was fixed against these 40 intents, so 40/40 is not a generalisation score. The held-out set passed on its first run, but the same author wrote it knowing the parser. Expect real users to do worse.
-- Between the two runs the judge was corrected too: it expected food that some cities do not sell. Details below.
+- **40/40 is not a generalisation score.** Genie was improved against these 40 intents. The first complete model runs scored 37/40 (Qwen) and 38/40 (Nemotron), and the rules engine started at 23/40. The held-out row is closer to real use, and the rules engine's 20/20 there is flattering, because the same author wrote those sentences knowing the parser.
+- **One run each.** Models vary between runs. An earlier held-out run gave 19/20 and 18/20.
+- **Two Nemotron messages** did not start within 8 seconds and were answered by the rules engine. In the app, the other model would answer them.
+- Code decides more than the model does: a yes, a numbered choice, order status, previews and safe alternatives never depend on it. That is why small models do well here.
+- "Yes" takes a few milliseconds, so latency is shown only for messages a model answered.
+- **Not scored:** Groq (`qwen3.8-27b`, the last model backup, and `gpt-oss-120b`), whose free plan allows about 8,000 tokens a minute, roughly one Genie message, and DeepSeek V4.1 Flash on OrcaRouter, whose free tier refused about half the requests. Their apparent passes came from the fallback, so they are not reported.
 
 ### Failures and what changed
 
 | Failure | Cause | Change |
 |---|---|---|
+| **Wrong dish ordered.** Asked to swap paneer, Nemotron answered "swapped to Jeera Rice" but called no tool. The next "yes" ordered the paneer. The 40 intents had not caught it | The old preview was still open, and the model had learned to imitate previews from its own chat history | Any new message voids the open preview. Code compares claims with real cart calls, takes a false one back and has the change made. History now holds real tool calls, not preview text. This became `npm run eval:chat` |
+| **DeepSeek "scored" 40/40** without answering once | Every call failed for lack of credit, and the rules engine answered | Fallback answers are counted and shown next to every score |
+| **Models gave up** when a dish was unsafe or missing (first try: only 3 of 8 intents passed) | They apologised and offered nothing | Code looks for safe alternatives and shows them as cards |
 | **#15** "chicken biryani for two" in Delhi put Chicken Kathi Rolls in the cart | Search matched "chicken" in the dish and "biryani" in the shop name *Biryani Express*. Delhi has no biryani restaurant | A query must match food or a restaurant name, never a mix. Genie now says it is not available and offers the closest dishes |
 | **#34** "a dessert under 150" in Hyderabad offered ₹272 dishes as "safe for you" | When nothing matched, the last fallback search silently dropped the price limit. No safe dish there costs ₹150 or less | Genie says the limit cannot be met, names the cheapest price, and asks before going above it |
 | **#27 to #40** got no answer | The chat rate limit counted per IP address, so 40 users on one machine shared it | Limits count per signed-in user |
-| **#10, #20** failed although Genie was right | The judge assumed every city sells Chinese food and desserts. Hyderabad and Mumbai do not | The judge checks what the city sells first |
+| **#10, #20** failed although Genie was right | The judge assumed every city sells Chinese food and desserts. Hyderabad and Mumbai do not | The judge checks what the city sells first. Later it also learned to accept "can’t" with a curly apostrophe, and "contains shellfish, which you are allergic to" as a refusal |
 
 ## Tests
 
 ```bash
-npm test             # 98 tests: domain rules, HTTP API, MCP protocol, both agent engines
+npm test             # 100 tests: domain rules, HTTP API, MCP protocol, both agent engines
 npm run typecheck
 ```
 
@@ -137,7 +156,7 @@ Set `TEST_DATABASE_URL` to run them against a real Postgres server. CI runs both
 `render.yaml` and `Dockerfile` are included.
 
 1. Create a Postgres database, for example on Neon, and copy its connection string.
-2. In Render choose **New > Blueprint**, pick this repository, and set `DATABASE_URL`. Add the `LLM_*` values if you want a model.
+2. In Render choose **New > Blueprint**, pick this repository, and set `DATABASE_URL`, `OPENROUTER_API_KEY`, `NVIDIA_API_KEY` and `GROQ_API_KEY`. The model order is already in `render.yaml`.
 3. Run `npm run eval:mcp -- --url https://your-app.onrender.com`.
 
 Any other host works with the Dockerfile. Set `PUBLIC_URL` there so the app shows the right MCP address. Schema and dataset load on first boot.
@@ -154,6 +173,7 @@ Voice in and out (browser speech engines), Hinglish ("do plate biryani bhej do")
 - **Areas instead of geocoding.** Users pick one of four areas per city, and the typed address is only a label.
 - **The order simulator** takes about 3.5 minutes. Change it with `SIM_STAGE_SECONDS`.
 - **One app instance.** Live updates use an in-process event bus. A second instance would need Postgres `LISTEN/NOTIFY`.
+- **Model plans.** Both models run on free or near-free plans with request limits. When both refuse, the rules engine keeps Genie working.
 - **No email verification or password reset**, and no payments.
 
 More on the design: [ARCHITECTURE.md](ARCHITECTURE.md).

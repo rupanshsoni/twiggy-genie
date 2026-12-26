@@ -7,9 +7,9 @@ import { createApp } from "../src/http/app.js";
 import { createServices } from "../src/services/index.js";
 
 /** A real HTTP server on a random port. In-memory Postgres, or the server in TEST_DATABASE_URL. */
-export async function startTwiggy(options: { llm?: LlmConfig | null } = {}) {
+export async function startTwiggy(options: { llm?: LlmConfig[] } = {}) {
   const services = await createServices({ databaseUrl: process.env.TEST_DATABASE_URL });
-  const server: Server = createApp(services, { llm: options.llm ?? null }).listen(0);
+  const server: Server = createApp(services, { llm: options.llm ?? [] }).listen(0);
   await new Promise((r) => server.once("listening", r));
   const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 
@@ -46,7 +46,7 @@ export async function startTwiggy(options: { llm?: LlmConfig | null } = {}) {
       body: JSON.stringify({ message, conversation_id: conversationId }),
     });
     const events = (await res.text()).split("\n\n").filter((l) => l.startsWith("data: ")).map((l) => JSON.parse(l.slice(6)));
-    const text = events.filter((e) => e.type === "text").map((e) => e.delta).join("");
+    const text = events.reduce((said, e) => (e.type === "text" ? said + e.delta : e.type === "retract" ? "" : said), "");
     return { events, text, done: events.find((e) => e.type === "done"), error: events.find((e) => e.type === "error") };
   }
 

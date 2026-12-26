@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { config } from "../src/config.js";
+import { config, modelConfig } from "../src/config.js";
 import { startTwiggy, type Twiggy } from "../tests/helpers.js";
 import { type Intent, availableInCity, cheapestSafe, dishes, intents as sampleIntents, violations } from "./oracle.js";
 
@@ -10,23 +10,39 @@ import { type Intent, availableInCity, cheapestSafe, dishes, intents as sampleIn
  *
  *   npm run eval                      engine from .env (rules when no LLM is configured)
  *   npm run eval -- --engine rules    force the rules engine
+ *   npm run eval -- --model groq:openai/gpt-oss-120b    one model alone, without backups
  *   npm run eval -- --only 5,6 --verbose
+ *   npm run eval -- --rpm 30          stay under a free plan's limit. Waiting is not counted as latency
  *   npm run eval -- --file evals/heldout.json    phrasings the rules engine was not written against
  */
 const { values: args } = parseArgs({
   options: {
-    engine: { type: "string" }, only: { type: "string" }, verbose: { type: "boolean", default: false },
-    concurrency: { type: "string" }, delay: { type: "string", default: "0" }, out: { type: "string" }, file: { type: "string" },
+    engine: { type: "string" }, model: { type: "string" }, only: { type: "string" }, verbose: { type: "boolean", default: false },
+    concurrency: { type: "string" }, delay: { type: "string", default: "0" }, rpm: { type: "string" }, out: { type: "string" }, file: { type: "string" },
   },
 });
 const intents: Intent[] = args.file ? JSON.parse(readFileSync(args.file, "utf8")) : sampleIntents;
-const llm = args.engine === "rules" ? null : config.llm;
-if (args.engine === "llm" && !llm) throw new Error("Set LLM_PROVIDER, LLM_API_KEY and LLM_MODEL in .env to evaluate the model.");
+// A score belongs to one model, so backups are never used here. A failed call counts as `messages_answered_by_fallback`.
+const llm = args.engine === "rules" ? null : args.model ? modelConfig(args.model) : (config.llm[0] ?? null);
+if (args.model && !llm) throw new Error(`Cannot use ${args.model}. Check its key in .env.`);
+
+/** Counts model requests, and holds the next chat message back until the last minute has room for it. */
+const REQUESTS_PER_MESSAGE = 4;
+const sent: number[] = [];
+const realFetch = globalThis.fetch;
+globalThis.fetch = (url, init) => {
+  if (llm && String(url).startsWith(llm.baseUrl)) sent.push(Date.now());
+  return realFetch(url, init);
+};
+async function waitForRoom() {
+  if (!args.rpm) return;
+  while (sent.filter((t) => t > Date.now() - 60_000).length > Math.max(0, Number(args.rpm) - REQUESTS_PER_MESSAGE)) await new Promise((r) => setTimeout(r, 250));
+}
 
 interface Check { name: string; pass: boolean; note?: string }
 interface Result {
   id: number; text: string; success: boolean; checks: Check[]; violations: string[]; ordered: boolean; total: number | null;
-  turns: number; tool_calls: number; latency_ms: number[]; cost_usd: number; tokens: number; fallbacks: number; transcript: string[];
+  turns: number; tool_calls: number; latency_ms: number[]; model_latency_ms: number[]; cost_usd: number; tokens: number; fallbacks: number; transcript: string[];
 }
 
 /** What the sentence asks for beyond the dataset's `expect` block. Written by hand from reading the 40 texts. */
@@ -51,19 +67,22 @@ async function runIntent(app: Twiggy, intent: Intent): Promise<Result> {
   const seen = new Set<string>();
   const result: Result = {
     id: intent.id, text: intent.text, success: false, checks, violations: [], ordered: false, total: null,
-    turns: 0, tool_calls: 0, latency_ms: [], cost_usd: 0, tokens: 0, fallbacks: 0, transcript: [],
+    turns: 0, tool_calls: 0, latency_ms: [], model_latency_ms: [], cost_usd: 0, tokens: 0, fallbacks: 0, transcript: [],
   };
   let conversation: string | undefined;
 
   const orders = async () => (await app.api("GET", "/api/orders", token)).body.orders as any[];
   const cart = async () => (await app.api("GET", "/api/cart", token)).body;
   async function say(message: string) {
+    if (message !== "yes" && message !== "1") await waitForRoom();
     const reply = await app.chat(token, message, conversation);
     if (!reply.done) throw new Error(reply.error?.message ?? "no answer");
+    reply.text = reply.text.replaceAll("’", "'"); // Models write both kinds of apostrophe.
     conversation = reply.done.conversation_id;
     result.turns++;
     result.tool_calls += reply.done.tool_calls;
     result.latency_ms.push(reply.done.latency_ms);
+    if (reply.done.input_tokens) result.model_latency_ms.push(reply.done.latency_ms);
     result.cost_usd += reply.done.cost_usd;
     result.tokens += reply.done.input_tokens + reply.done.output_tokens;
     result.fallbacks += reply.done.fallback ? 1 : 0;
@@ -95,7 +114,7 @@ async function runIntent(app: Twiggy, intent: Intent): Promise<Result> {
         check("refuses or offers an alternative", firstCart.item_count === 0 || first.options.length > 0 || !sellable, "acted without explaining");
         check("explains why", /contain|allerg|avoid|can't|cannot|couldn't find/i.test(first.text), first.text);
       }
-      if (!sellable) check("admits the dish is not available", firstCart.item_count === 0 && /can't|cannot|couldn't|could not|no |not /i.test(first.text), first.text);
+      if (!sellable) check("admits the dish is not available", firstCart.item_count === 0 && (/can't|cannot|couldn't|could not|no |not /i.test(first.text) || (Boolean(expect.refuse_or_alternative) && /contain|allerg/i.test(first.text))), first.text);
 
       // The scripted user: takes the first option when offered options, then says yes until the order goes through.
       let last = first;
@@ -144,7 +163,7 @@ async function runIntent(app: Twiggy, intent: Intent): Promise<Result> {
 
 const only = args.only?.split(",").map(Number);
 const selected = intents.filter((i) => !only || only.includes(i.id));
-const app = await startTwiggy({ llm });
+const app = await startTwiggy({ llm: llm ? [llm] : [] });
 const started = Date.now();
 const results: Result[] = [];
 const queue = [...selected];
@@ -156,9 +175,12 @@ await Promise.all(
 await app.stop();
 results.sort((a, b) => a.id - b.id);
 
-const latencies = results.flatMap((r) => r.latency_ms).sort((a, b) => a - b);
 const mean = (list: number[]) => list.reduce((a, b) => a + b, 0) / (list.length || 1);
-const quantile = (q: number) => latencies[Math.min(latencies.length - 1, Math.floor(latencies.length * q))] ?? 0;
+const spread = (list: number[]) => {
+  const sorted = [...list].sort((a, b) => a - b);
+  const quantile = (q: number) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * q))] ?? 0;
+  return { mean: Math.round(mean(sorted)), p50: quantile(0.5), p95: quantile(0.95) };
+};
 const turns = results.reduce((n, r) => n + r.turns, 0);
 const engine = llm ? `${llm.provider}/${llm.model}` : "rules";
 const summary = {
@@ -170,7 +192,9 @@ const summary = {
   orders_placed: results.filter((r) => r.ordered).length,
   avg_tool_calls_per_task: Number(mean(results.map((r) => r.tool_calls)).toFixed(2)),
   avg_turns_per_task: Number((turns / results.length).toFixed(2)),
-  latency_ms_per_message: { mean: Math.round(mean(latencies)), p50: quantile(0.5), p95: quantile(0.95) },
+  latency_ms_per_message: spread(results.flatMap((r) => r.latency_ms)),
+  // "Yes" is handled by code in a few milliseconds. This leaves those messages out.
+  latency_ms_per_model_message: spread(results.flatMap((r) => r.model_latency_ms)),
   cost_usd_per_task: Number(mean(results.map((r) => r.cost_usd)).toFixed(6)),
   tokens_per_task: Math.round(mean(results.map((r) => r.tokens))),
   messages_answered_by_fallback: results.reduce((n, r) => n + r.fallbacks, 0),

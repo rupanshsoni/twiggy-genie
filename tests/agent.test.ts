@@ -171,6 +171,28 @@ describe("model engine", () => {
     await say("yes");
     expect((await orders(app, token))[0].items[0].quantity).toBe(3);
   });
+  it("checkout always shows the preview, without asking the model", async () => {
+    const token = await app.evalToken({ diet: "veg", city: "Bengaluru" });
+    const say = talker(app, token);
+    script({ tools: [["add_to_cart", { dish_id: "D0001" }]] }, { text: "Added." });
+    await say("mysore dosa");
+    script();
+    const reply = await say("checkout");
+    expect(requests).toHaveLength(0);
+    expect(reply.events.some((e) => e.type === "preview")).toBe(true);
+  });
+  it("a model that says it searched but did not is taken back and has to search", async () => {
+    const say = talker(app, await app.evalToken({ diet: "veg", city: "Bengaluru" }));
+    // Repeats the lie, so the rules engine answers with real dishes.
+    script({ text: "I searched, but nothing teekha milta hai." }, { text: "Sorry, nothing fits." });
+    const reply = await say("kuch teekha khilao, 400 ke andar");
+    expect(reply.events.some((e) => e.type === "retract")).toBe(true);
+    expect(reply.tools).toContain("search_restaurants");
+    expect(reply.text).not.toMatch(/nothing/i);
+    // A plain question back is fine when there is nothing to search on.
+    script({ text: "I don't have enough to go on. What do you feel like?" });
+    expect((await say("something nice")).events.some((e) => e.type === "retract")).toBe(false);
+  });
   it("the backup model finishes the turn when the first one fails", async () => {
     const say = talker(app, await app.evalToken({ diet: "veg", city: "Bengaluru" }));
     script({ tools: [["add_to_cart", { dish_id: "D0001" }]] }, { status: 503 }, { text: "Added a dosa." });

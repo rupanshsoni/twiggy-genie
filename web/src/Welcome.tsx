@@ -1,9 +1,16 @@
 import { useState } from "react";
 import { type Meta, api } from "./api";
-import { Logo, type Session } from "./App";
-import { ProfileFields, draftBody, draftFrom } from "./parts";
+import type { Session } from "./App";
+import { ProfileFields, draftBody, draftFrom, limitText, rulesText } from "./parts";
+import { Table, Thali } from "./Plate";
 
 type Mode = "guest" | "signup" | "login";
+const SAMPLE = [{ id: "a", name: "Mysore Masala Dosa", quantity: 1 }, { id: "b", name: "Gulab Jamun", quantity: 1 }, { id: "c", name: "Kadai Paneer", quantity: 1 }, { id: "d", name: "Lemon Rice", quantity: 1 }];
+const TEXT: Record<Mode, { title: string; button: string }> = {
+  guest: { title: "Say what you want to eat. Genie finds it, checks it and asks before ordering.", button: "Start ordering" },
+  signup: { title: "Keep your rules and your past orders", button: "Create account" },
+  login: { title: "Welcome back", button: "Log in" },
+};
 
 export function Welcome({ meta, onSession }: { meta: Meta; onSession: (s: Session) => void }) {
   const [mode, setMode] = useState<Mode>("guest");
@@ -24,36 +31,33 @@ export function Welcome({ meta, onSession }: { meta: Meta; onSession: (s: Sessio
       setBusy(false);
     }
   };
+  const go = (next: Mode) => () => { setMode(next); setError(null); };
   const field = (key: keyof typeof account, label: string, props: React.InputHTMLAttributes<HTMLInputElement>) => (
-    <label className="field">{label}<input required value={account[key]} onChange={(e) => setAccount({ ...account, [key]: e.target.value })} {...props} /></label>
+    <label className="line"><span className="lab">{label}</span><input className="field" required value={account[key]} onChange={(e) => setAccount({ ...account, [key]: e.target.value })} {...props} /></label>
   );
 
   return (
-    <main className="welcome">
-      <section className="pitch">
-        <Logo />
-        <h1>Say what you feel like. Genie orders it right.</h1>
-        <div className="sample" aria-label="Example conversation">
-          <p className="bubble">Kuch teekha, 300 ke andar, no peanuts</p>
-          <p className="reply">Mysore Masala Dosa from Sweet Corner 85: ₹272, about 23 min. Shall I order it?</p>
-          <p className="bubble">Haan, kar do</p>
-        </div>
-        <p>Your diet, allergies and budget are checked on every dish. Nothing is ordered until you say yes.</p>
-      </section>
-      <form className="join" onSubmit={submit}>
-        <div className="tabs" role="tablist">
-          {([["guest", "Try it now"], ["signup", "Sign up"], ["login", "Log in"]] as Array<[Mode, string]>).map(([key, label]) => (
-            <button key={key} type="button" role="tab" aria-selected={mode === key} onClick={() => { setMode(key); setError(null); }}>{label}</button>
-          ))}
-        </div>
+    <Table
+      phase="welcome"
+      header={(
+        <nav className="acts">
+          {mode !== "guest" && <button className="link" onClick={go("guest")}>Try it now</button>}
+          {mode !== "signup" && <button className="link" onClick={go("signup")}>Sign up</button>}
+          {mode !== "login" && <button className="link" onClick={go("login")}>Log in</button>}
+        </nav>
+      )}
+      plate={<Thali servings={SAMPLE} rules={mode === "login" ? "Your rules, every time" : rulesText(draft.diet, draft.allergens)} limit={mode === "login" ? "asks first" : limitText(draft.budget)} />}
+      footer={<p className="fine">This is a demo: no real food and no payment.</p>}
+    >
+      <form className="welcome" onSubmit={submit}>
+        <h2>{TEXT[mode].title}</h2>
         {mode === "signup" && field("name", "Name", { autoComplete: "name", maxLength: 60 })}
         {mode !== "guest" && field("email", "Email", { type: "email", autoComplete: "email" })}
         {mode !== "guest" && field("password", "Password", { type: "password", autoComplete: mode === "signup" ? "new-password" : "current-password", minLength: mode === "signup" ? 8 : undefined })}
-        {mode !== "login" && <ProfileFields meta={meta} value={draft} onChange={setDraft} />}
-        {error && <p className="error" role="alert">{error}</p>}
-        <button className="primary" disabled={busy}>{{ guest: "Start ordering", signup: "Create account", login: "Log in" }[mode]}</button>
-        {mode === "guest" && <p className="muted">No account needed. This is a demo: no real food, no payment.</p>}
+        {mode !== "login" && <ProfileFields meta={meta} value={draft} onChange={setDraft} withAddress={mode === "signup"} />}
+        {error && <p className="problem" role="alert">{error}</p>}
+        <div className="gobar"><button className="yes go" disabled={busy}>{busy ? "One moment…" : TEXT[mode].button}</button></div>
       </form>
-    </main>
+    </Table>
   );
 }

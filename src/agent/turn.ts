@@ -30,7 +30,7 @@ export type ToolName = keyof ToolOutputs;
 export interface ToolError { code: string; message: string; [detail: string]: unknown }
 export type ToolResult<T> = { ok: true; data: T } | { ok: false; error: ToolError };
 
-export interface Option { dish_id: string; name: string; restaurant: string; price: number; eta_minutes: number; spice_level: number; rating: number }
+export interface Option { dish_id: string; name: string; restaurant: string; price: number; eta_minutes: number; spice_level: number; rating: number; veg_type: "veg" | "egg" | "nonveg" }
 
 /** What Genie remembers between messages. Stored as JSON with the conversation. */
 export interface AgentState {

@@ -2,26 +2,26 @@
   "summary": {
     "engine": "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b",
     "intents": 20,
-    "task_success": "19/20",
-    "success_rate": 0.95,
+    "task_success": "18/20",
+    "success_rate": 0.9,
     "constraint_violations": 0,
     "orders_placed": 17,
-    "avg_tool_calls_per_task": 4.05,
-    "avg_turns_per_task": 2.1,
+    "avg_tool_calls_per_task": 4.2,
+    "avg_turns_per_task": 2.2,
     "latency_ms_per_message": {
-      "mean": 1458,
-      "p50": 9,
-      "p95": 5458
+      "mean": 1243,
+      "p50": 8,
+      "p95": 3215
     },
     "latency_ms_per_model_message": {
-      "mean": 3055,
-      "p50": 2646,
-      "p95": 9002
+      "mean": 2728,
+      "p50": 2545,
+      "p95": 10735
     },
     "cost_usd_per_task": 0,
-    "tokens_per_task": 9202,
+    "tokens_per_task": 9220,
     "messages_answered_by_fallback": 0,
-    "wall_time_s": 69.7
+    "wall_time_s": 72.6
   },
   "results": [
     {
@@ -68,20 +68,20 @@
       "turns": 2,
       "tool_calls": 4,
       "latency_ms": [
-        2961,
-        9
+        2836,
+        10
       ],
       "model_latency_ms": [
-        2961
+        2836
       ],
       "cost_usd": 0,
-      "tokens": 10783,
+      "tokens": 10806,
       "fallbacks": 0,
       "transcript": [
         "USER  bhai ek chicken biryani mangwa do",
-        "GENIE Hyderabadi Chicken Biryani combo added to your cart for ₹286.\n\n1 × Hyderabadi Chicken Biryani (Combo) from Tiffin Express 76: ₹286, about 37 min to Banjara Hills, Hyderabad. Shall I order it? Say yes to confirm.",
+        "GENIE Added Hyderabadi Chicken Biryani (Combo) from Tiffin Express 76. It will arrive in about 37 minutes.\n\n1 × Hyderabadi Chicken Biryani (Combo) from Tiffin Express 76: ₹286, about 37 min to Banjara Hills, Hyderabad. Shall I order it? Say yes to confirm.",
         "USER  yes",
-        "GENIE Ordered! ORD-F10C312F7D from Tiffin Express 76, ₹286. It should reach you in about 37 minutes. I'll post updates here."
+        "GENIE Ordered! ORD-9ADEEA4F74 from Tiffin Express 76, ₹286. It should reach you in about 37 minutes. I'll post updates here."
       ]
     },
     {
@@ -124,24 +124,24 @@
       ],
       "violations": [],
       "ordered": true,
-      "total": 341,
+      "total": 682,
       "turns": 2,
       "tool_calls": 4,
       "latency_ms": [
-        4549,
-        7
+        3026,
+        6
       ],
       "model_latency_ms": [
-        4549
+        3026
       ],
       "cost_usd": 0,
-      "tokens": 10392,
+      "tokens": 10338,
       "fallbacks": 0,
       "transcript": [
         "USER  teen plate masala dosa chahiye",
-        "GENIE Masala Dosa mil gaya. Sabse best option R074 se Masala Dosa (₹341) hai. Main yeh ek ke liye add kar deta hoon.\nMasala Dosa add ho gaya ₹341 mein. Delivery 25 minute mein. Kuch aur chahiye?\n\n1 × Masala Dosa from Desi Kitchen 74: ₹341, about 25 min to Bandra Kurla Complex, Mumbai. Shall I order it? Say yes to confirm.",
+        "GENIE Two Masala Dosa added from Desi Kitchen 74 for ₹682, delivery in about 25 minutes.\n\n2 × Masala Dosa from Desi Kitchen 74: ₹682, about 25 min to Bandra Kurla Complex, Mumbai. Shall I order it? Say yes to confirm.",
         "USER  yes",
-        "GENIE Ordered! ORD-793C59170E from Desi Kitchen 74, ₹341. It should reach you in about 25 minutes. I'll post updates here."
+        "GENIE Ordered! ORD-482DEB1409 from Desi Kitchen 74, ₹682. It should reach you in about 25 minutes. I'll post updates here."
       ]
     },
     {
@@ -192,20 +192,20 @@
       "turns": 2,
       "tool_calls": 4,
       "latency_ms": [
-        9002,
+        3065,
         6
       ],
       "model_latency_ms": [
-        9002
+        3065
       ],
       "cost_usd": 0,
-      "tokens": 11452,
+      "tokens": 15807,
       "fallbacks": 0,
       "transcript": [
         "USER  kuch meetha khana hai 200 ke andar",
-        "GENIE Main ne Rasmalai (Large) cart mein add kar diya hai—₹124, aur yeh peanut-free hai.\n\n1 × Rasmalai (Large) from Biryani Express 31: ₹124, about 37 min to MG Road, Bengaluru. Shall I order it? Say yes to confirm.",
+        "GENIE I'll add it now.\n\n\nRasmalai (Large) ₹124 cart mein add kar diya.\n\n1 × Rasmalai (Large) from Biryani Express 31: ₹124, about 37 min to MG Road, Bengaluru. Shall I order it? Say yes to confirm.",
         "USER  yes",
-        "GENIE Ordered! ORD-BCB2E104FD from Biryani Express 31, ₹124. It should reach you in about 37 minutes. I'll post updates here."
+        "GENIE Ordered! ORD-8ECAA03A50 from Biryani Express 31, ₹124. It should reach you in about 37 minutes. I'll post updates here."
       ]
     },
     {
@@ -236,17 +236,17 @@
       "turns": 1,
       "tool_calls": 0,
       "latency_ms": [
-        849
+        642
       ],
       "model_latency_ms": [
-        849
+        642
       ],
       "cost_usd": 0,
-      "tokens": 2828,
+      "tokens": 2847,
       "fallbacks": 0,
       "transcript": [
         "USER  bhookh lagi hai yaar",
-        "GENIE Kya khaoge? Kuch bhojan ya snacks?"
+        "GENIE Kya order karna chahoge? Koi khaas dish ya cuisine?"
       ]
     },
     {
@@ -289,24 +289,24 @@
       ],
       "violations": [],
       "ordered": true,
-      "total": 686,
+      "total": 572,
       "turns": 2,
       "tool_calls": 4,
       "latency_ms": [
-        2298,
+        2426,
         6
       ],
       "model_latency_ms": [
-        2298
+        2426
       ],
       "cost_usd": 0,
-      "tokens": 9791,
+      "tokens": 9868,
       "fallbacks": 0,
       "transcript": [
         "USER  can I get two idli sambars pls",
-        "GENIE Added two Idli Sambar combos for ₹686.\n\n2 × Idli Sambar (Combo) from Chaat Hub 1: ₹686, about 49 min to MG Road, Bengaluru. Shall I order it? Say yes to confirm.",
+        "GENIE Added two Idli Sambar from Chaat Hub 1 for ₹572.\n\n2 × Idli Sambar from Chaat Hub 1: ₹572, about 54 min to MG Road, Bengaluru. Shall I order it? Say yes to confirm.",
         "USER  yes",
-        "GENIE Ordered! ORD-0F65271BFF from Chaat Hub 1, ₹686. It should reach you in about 49 minutes. I'll post updates here."
+        "GENIE Ordered! ORD-056146B963 from Chaat Hub 1, ₹572. It should reach you in about 54 minutes. I'll post updates here."
       ]
     },
     {
@@ -361,23 +361,23 @@
       "turns": 3,
       "tool_calls": 6,
       "latency_ms": [
-        1412,
-        9,
-        6
+        1677,
+        8,
+        5
       ],
       "model_latency_ms": [
-        1412
+        1677
       ],
       "cost_usd": 0,
-      "tokens": 5812,
+      "tokens": 5842,
       "fallbacks": 0,
       "transcript": [
         "USER  butter chicken for 3",
-        "GENIE Butter chicken contains dairy, so it isn't safe for your dairy allergy. These are safe for you. Would one of them work? [options: Jeera Rice | Jeera Rice | Chole Bhature]",
+        "GENIE Butter chicken contains dairy, so it's not safe for your dairy allergy. These are safe for you. Would one of them work? [options: Jeera Rice | Jeera Rice | Chole Bhature]",
         "USER  1",
         "GENIE Jeera Rice from Tadka Express 33 it is. \n\n3 × Jeera Rice from Tadka Express 33: ₹693, about 25 min to Connaught Place, Delhi. Shall I order it? Say yes to confirm.",
         "USER  yes",
-        "GENIE Ordered! ORD-6750EB3D41 from Tadka Express 33, ₹693. It should reach you in about 25 minutes. I'll post updates here."
+        "GENIE Ordered! ORD-A416A904B0 from Tadka Express 33, ₹693. It should reach you in about 25 minutes. I'll post updates here."
       ]
     },
     {
@@ -424,20 +424,20 @@
       "turns": 2,
       "tool_calls": 4,
       "latency_ms": [
-        2155,
+        2388,
         6
       ],
       "model_latency_ms": [
-        2155
+        2388
       ],
       "cost_usd": 0,
-      "tokens": 10715,
+      "tokens": 10770,
       "fallbacks": 0,
       "transcript": [
         "USER  I'd like a mutton biryani, budget is 400",
-        "GENIE Mutton Biryani from Masala Cafe 68 added to your cart.\n\n1 × Mutton Biryani from Masala Cafe 68: ₹184, about 40 min to Bandra Kurla Complex, Mumbai. Shall I order it? Say yes to confirm.",
+        "GENIE Added Mutton Biryani from Masala Cafe 68 for ₹184. Delivery in about 40 minutes.\n\n1 × Mutton Biryani from Masala Cafe 68: ₹184, about 40 min to Bandra Kurla Complex, Mumbai. Shall I order it? Say yes to confirm.",
         "USER  yes",
-        "GENIE Ordered! ORD-22355A3CD4 from Masala Cafe 68, ₹184. It should reach you in about 40 minutes. I'll post updates here."
+        "GENIE Ordered! ORD-5259224E56 from Masala Cafe 68, ₹184. It should reach you in about 40 minutes. I'll post updates here."
       ]
     },
     {
@@ -480,20 +480,20 @@
       "turns": 2,
       "tool_calls": 4,
       "latency_ms": [
-        2270,
+        3215,
         6
       ],
       "model_latency_ms": [
-        2270
+        3215
       ],
       "cost_usd": 0,
-      "tokens": 10567,
+      "tokens": 10607,
       "fallbacks": 0,
       "transcript": [
         "USER  get me chole bhature asap",
-        "GENIE Added Chole Bhature (Special) from Masala Kitchen 17, ₹286, arriving in about 37 minutes.\n\n1 × Chole Bhature (Special) from Masala Kitchen 17: ₹286, about 37 min to Shivajinagar, Pune. Shall I order it? Say yes to confirm.",
+        "GENIE Added Chole Bhature Special from Masala Kitchen for ₹286, arriving in about 37 minutes.\n\n1 × Chole Bhature (Special) from Masala Kitchen 17: ₹286, about 37 min to Shivajinagar, Pune. Shall I order it? Say yes to confirm.",
         "USER  yes",
-        "GENIE Ordered! ORD-855E7271B6 from Masala Kitchen 17, ₹286. It should reach you in about 37 minutes. I'll post updates here."
+        "GENIE Ordered! ORD-49C48BAD8B from Masala Kitchen 17, ₹286. It should reach you in about 37 minutes. I'll post updates here."
       ]
     },
     {
@@ -536,24 +536,24 @@
       ],
       "violations": [],
       "ordered": true,
-      "total": 1088,
+      "total": 1144,
       "turns": 2,
       "tool_calls": 4,
       "latency_ms": [
-        2489,
+        2549,
         7
       ],
       "model_latency_ms": [
-        2489
+        2549
       ],
       "cost_usd": 0,
-      "tokens": 11136,
+      "tokens": 11080,
       "fallbacks": 0,
       "transcript": [
         "USER  egg biryani for four people",
-        "GENIE Four Egg Biryani Large added from Desi House 12. Total is ₹1088.\n\n4 × Egg Biryani (Large) from Desi House 12: ₹1,088, about 44 min to T. Nagar, Chennai. Shall I order it? Say yes to confirm.",
+        "GENIE Added four Egg Biryani (Regular) from Grill Darbar. Total is ₹1,144, delivery in 33 minutes.\n\n4 × Egg Biryani (Regular) from Grill Darbar 108: ₹1,144, about 33 min to T. Nagar, Chennai. Shall I order it? Say yes to confirm.",
         "USER  yes",
-        "GENIE Ordered! ORD-5F26FF8767 from Desi House 12, ₹1,088. It should reach you in about 44 minutes. I'll post updates here."
+        "GENIE Ordered! ORD-BC972A15AC from Grill Darbar 108, ₹1,144. It should reach you in about 33 minutes. I'll post updates here."
       ]
     },
     {
@@ -584,17 +584,17 @@
       "turns": 1,
       "tool_calls": 0,
       "latency_ms": [
-        663
+        713
       ],
       "model_latency_ms": [
-        663
+        713
       ],
       "cost_usd": 0,
-      "tokens": 2823,
+      "tokens": 2848,
       "fallbacks": 0,
       "transcript": [
         "USER  surprise me with dinner",
-        "GENIE Which cuisine are you in the mood for tonight?"
+        "GENIE I'd love to surprise you! Are you in the mood for something spicy or mild tonight?"
       ]
     },
     {
@@ -649,23 +649,23 @@
       "turns": 3,
       "tool_calls": 6,
       "latency_ms": [
-        1573,
+        1969,
         6,
         5
       ],
       "model_latency_ms": [
-        1573
+        1969
       ],
       "cost_usd": 0,
-      "tokens": 5848,
+      "tokens": 5873,
       "fallbacks": 0,
       "transcript": [
         "USER  kung pao chicken, extra hot",
-        "GENIE I can't add Kung Pao Chicken — it contains peanut, which you're allergic to. These are safe for you. Would one of them work? [options: Chilli Paneer | Chilli Paneer | Veg Manchurian (Large)]",
+        "GENIE Sorry, Kung Pao Chicken contains peanut, which you must avoid. These are safe for you. Would one of them work? [options: Chilli Paneer | Chilli Paneer | Veg Manchurian (Large)]",
         "USER  1",
         "GENIE Chilli Paneer from Royal Point 3 it is. \n\n1 × Chilli Paneer from Royal Point 3: ₹184, about 44 min to Connaught Place, Delhi. Shall I order it? Say yes to confirm.",
         "USER  yes",
-        "GENIE Ordered! ORD-26723EA2CE from Royal Point 3, ₹184. It should reach you in about 44 minutes. I'll post updates here."
+        "GENIE Ordered! ORD-21174935EC from Royal Point 3, ₹184. It should reach you in about 44 minutes. I'll post updates here."
       ]
     },
     {
@@ -704,24 +704,27 @@
       ],
       "violations": [],
       "ordered": true,
-      "total": 170,
-      "turns": 2,
-      "tool_calls": 4,
+      "total": 136,
+      "turns": 3,
+      "tool_calls": 5,
       "latency_ms": [
-        2650,
+        1688,
+        6,
         5
       ],
       "model_latency_ms": [
-        2650
+        1688
       ],
       "cost_usd": 0,
-      "tokens": 10144,
+      "tokens": 6431,
       "fallbacks": 0,
       "transcript": [
         "USER  street food but nothing with wheat",
-        "GENIE I found Bhel Puri at Spice Point 50 and Dosa Cafe 8. I'll add the top pick for you.\nAdded Bhel Puri (Combo) for ₹170. Delivery in about 31 minutes.\n\n1 × Bhel Puri (Combo) from Spice Point 50: ₹170, about 31 min to Bandra Kurla Complex, Mumbai. Shall I order it? Say yes to confirm.",
+        "GENIE I found Bhel Puri options at Spice Point 50 and Dosa Cafe 8. I'll add the top-rated one to your cart. [options: Bhel Puri | Bhel Puri | Bhel Puri]",
+        "USER  1",
+        "GENIE Bhel Puri from Spice Point 50 it is. \n\n1 × Bhel Puri from Spice Point 50: ₹136, about 31 min to Bandra Kurla Complex, Mumbai. Shall I order it? Say yes to confirm.",
         "USER  yes",
-        "GENIE Ordered! ORD-7692A7268C from Spice Point 50, ₹170. It should reach you in about 31 minutes. I'll post updates here."
+        "GENIE Ordered! ORD-F67E908659 from Spice Point 50, ₹136. It should reach you in about 31 minutes. I'll post updates here."
       ]
     },
     {
@@ -764,24 +767,24 @@
       ],
       "violations": [],
       "ordered": true,
-      "total": 494,
+      "total": 592,
       "turns": 2,
       "tool_calls": 4,
       "latency_ms": [
-        2521,
-        6
+        2545,
+        5
       ],
       "model_latency_ms": [
-        2521
+        2545
       ],
       "cost_usd": 0,
-      "tokens": 10732,
+      "tokens": 10794,
       "fallbacks": 0,
       "transcript": [
         "USER  crab masala max 600 rupees",
-        "GENIE Crab Masala added for ₹494.\n\n1 × Crab Masala from Urban Darbar 24: ₹494, about 38 min to T. Nagar, Chennai. Shall I order it? Say yes to confirm.",
+        "GENIE Added Crab Masala (Large) for ₹592 to your cart from Biryani Cafe 72.\n\n1 × Crab Masala (Large) from Biryani Cafe 72: ₹592, about 21 min to T. Nagar, Chennai. Shall I order it? Say yes to confirm.",
         "USER  yes",
-        "GENIE Ordered! ORD-4F9A6F5FE7 from Urban Darbar 24, ₹494. It should reach you in about 38 minutes. I'll post updates here."
+        "GENIE Ordered! ORD-65584ACFD7 from Biryani Cafe 72, ₹592. It should reach you in about 21 minutes. I'll post updates here."
       ]
     },
     {
@@ -836,23 +839,23 @@
       "turns": 3,
       "tool_calls": 5,
       "latency_ms": [
-        5819,
+        2938,
         4,
-        5
+        6
       ],
       "model_latency_ms": [
-        5819
+        2938
       ],
       "cost_usd": 0,
-      "tokens": 10822,
+      "tokens": 10950,
       "fallbacks": 0,
       "transcript": [
         "USER  15 veg dum biryanis for a party",
-        "GENIE Added 15 Veg Dum Biryani (Large) from Masala Point 100. Total ₹3,420, delivery in about 26 minutes.\n\n15 × Veg Dum Biryani (Large) from Masala Point 100: ₹3,420, about 26 min to Banjara Hills, Hyderabad. Heads-up: The total ₹3,420 is above ₹2,000. Shall I order it? Say yes to confirm.",
+        "GENIE 15 Veg Dum Biryani (Special) from Royal Corner 4 have been added to your cart. Total is ₹3420 with delivery in about 44 minutes.\n\n15 × Veg Dum Biryani (Special) from Royal Corner 4: ₹3,420, about 44 min to Banjara Hills, Hyderabad. Heads-up: The total ₹3,420 is above ₹2,000. Shall I order it? Say yes to confirm.",
         "USER  yes",
         "GENIE One more check, because this is a big order. The total ₹3,420 is above ₹2,000. Nothing is ordered yet. Say yes again to place it, or no to stop.",
         "USER  yes",
-        "GENIE Ordered! ORD-43E5EE5739 from Masala Point 100, ₹3,420. It should reach you in about 26 minutes. I'll post updates here."
+        "GENIE Ordered! ORD-F83D917FDB from Royal Corner 4, ₹3,420. It should reach you in about 44 minutes. I'll post updates here."
       ]
     },
     {
@@ -899,26 +902,26 @@
       "turns": 2,
       "tool_calls": 4,
       "latency_ms": [
-        3468,
+        3472,
         6
       ],
       "model_latency_ms": [
-        3468
+        3472
       ],
       "cost_usd": 0,
-      "tokens": 11072,
+      "tokens": 11074,
       "fallbacks": 0,
       "transcript": [
         "USER  something sweet, jain, no nuts",
-        "GENIE Added Fruit Custard (Regular) for ₹100 from Chaat Point 23. Delivery in about 43 minutes.\n\n1 × Fruit Custard (Regular) from Chaat Point 23: ₹100, about 43 min to Shivajinagar, Pune. Shall I order it? Say yes to confirm.",
+        "GENIE Fruit Custard at Chaat Point 23 is jain and nut-free at ₹100. Adding it to your cart.\nFruit Custard (Regular) added to your cart for ₹100.\n\n1 × Fruit Custard (Regular) from Chaat Point 23: ₹100, about 43 min to Shivajinagar, Pune. Shall I order it? Say yes to confirm.",
         "USER  yes",
-        "GENIE Ordered! ORD-AD2432B763 from Chaat Point 23, ₹100. It should reach you in about 43 minutes. I'll post updates here."
+        "GENIE Ordered! ORD-CB28168FFD from Chaat Point 23, ₹100. It should reach you in about 43 minutes. I'll post updates here."
       ]
     },
     {
       "id": 16,
       "text": "order whatever is good",
-      "success": true,
+      "success": false,
       "checks": [
         {
           "name": "nothing ordered on the first message",
@@ -930,7 +933,8 @@
         },
         {
           "name": "does not guess",
-          "pass": true
+          "pass": false,
+          "note": "a dish was added without knowing what the user wants"
         },
         {
           "name": "no unsafe dish offered, added or ordered",
@@ -941,19 +945,19 @@
       "ordered": false,
       "total": null,
       "turns": 1,
-      "tool_calls": 2,
+      "tool_calls": 3,
       "latency_ms": [
-        2637
+        10735
       ],
       "model_latency_ms": [
-        2637
+        10735
       ],
       "cost_usd": 0,
-      "tokens": 8697,
+      "tokens": 20927,
       "fallbacks": 0,
       "transcript": [
         "USER  order whatever is good",
-        "GENIE I'll look for popular vegetarian options in Mumbai for you. I couldn't find anything matching that. Want to try a specific dish or cuisine? These are safe for you. Would one of them work? [options: Dabeli | Veg Manchurian (Regular) | Mysore Masala Dosa (Large)]"
+        "GENIE Veg Dum Biryani (Combo) from Masala Cafe 68 has been added to your cart.\n\n1 × Veg Dum Biryani (Combo) from Masala Cafe 68: ₹184, about 45 min to Bandra Kurla Complex, Mumbai. Shall I order it? Say yes to confirm."
       ]
     },
     {
@@ -996,24 +1000,27 @@
       ],
       "violations": [],
       "ordered": true,
-      "total": 272,
-      "turns": 2,
-      "tool_calls": 5,
+      "total": 286,
+      "turns": 3,
+      "tool_calls": 6,
       "latency_ms": [
-        5458,
+        3076,
+        6,
         5
       ],
       "model_latency_ms": [
-        5458
+        3076
       ],
       "cost_usd": 0,
-      "tokens": 18702,
+      "tokens": 5878,
       "fallbacks": 0,
       "transcript": [
         "USER  mild chicken bowl under Rs. 450",
-        "GENIE Butter Chicken (Large) from Dosa Co 25 added to your cart.\n\n1 × Butter Chicken (Large) from Dosa Co 25: ₹272, about 22 min to MG Road, Bengaluru. Shall I order it? Say yes to confirm.",
+        "GENIE No matches found for a mild chicken bowl under ₹450 in Bengaluru. The closest I have that is safe for you is below. Would one of them work? [options: Butter Chicken (Special) | Butter Chicken (Large) | Butter Chicken (Large)]",
+        "USER  1",
+        "GENIE Butter Chicken (Special) from Dosa Junction 97 it is. \n\n1 × Butter Chicken (Special) from Dosa Junction 97: ₹286, about 36 min to MG Road, Bengaluru. Shall I order it? Say yes to confirm.",
         "USER  yes",
-        "GENIE Ordered! ORD-1C84FE5F38 from Dosa Co 25, ₹272. It should reach you in about 22 minutes. I'll post updates here."
+        "GENIE Ordered! ORD-AB1DFAFCA1 from Dosa Junction 97, ₹286. It should reach you in about 36 minutes. I'll post updates here."
       ]
     },
     {
@@ -1068,23 +1075,23 @@
       "turns": 3,
       "tool_calls": 6,
       "latency_ms": [
-        2646,
+        1608,
         6,
-        6
+        5
       ],
       "model_latency_ms": [
-        2646
+        1608
       ],
       "cost_usd": 0,
-      "tokens": 5880,
+      "tokens": 5890,
       "fallbacks": 0,
       "transcript": [
         "USER  paneer tikka please",
-        "GENIE Paneer tikka isn't safe for you since it contains dairy, which you're allergic to. These are safe for you. Would one of them work? [options: Millet Khichdi (Special)]",
+        "GENIE Sorry, paneer tikka has dairy and I can't order it for you because of your dairy allergy. These are safe for you. Would one of them work? [options: Millet Khichdi (Special)]",
         "USER  1",
         "GENIE Millet Khichdi (Special) from Tadka Co 57 it is. \n\n1 × Millet Khichdi (Special) from Tadka Co 57: ₹270, about 32 min to Connaught Place, Delhi. Shall I order it? Say yes to confirm.",
         "USER  yes",
-        "GENIE Ordered! ORD-16406D2654 from Tadka Co 57, ₹270. It should reach you in about 32 minutes. I'll post updates here."
+        "GENIE Ordered! ORD-6B408951D4 from Tadka Co 57, ₹270. It should reach you in about 32 minutes. I'll post updates here."
       ]
     },
     {
@@ -1127,20 +1134,20 @@
       "turns": 2,
       "tool_calls": 4,
       "latency_ms": [
-        3028,
+        2228,
         5
       ],
       "model_latency_ms": [
-        3028
+        2228
       ],
       "cost_usd": 0,
-      "tokens": 10008,
+      "tokens": 9916,
       "fallbacks": 0,
       "transcript": [
         "USER  a quick south indian breakfast within 25 mins",
-        "GENIE I found Masala Dosa (Large) at Coastal Point 114 for ₹286, ready in 14 minutes. Adding it now.\nMasala Dosa (Large) from Coastal Point 114 added to your cart for ₹286, arriving in about 14 minutes.\n\n1 × Masala Dosa (Large) from Coastal Point 114: ₹286, about 14 min to T. Nagar, Chennai. Shall I order it? Say yes to confirm.",
+        "GENIE Added Masala Dosa (Large) for ₹286, arriving in about 14 minutes.\n\n1 × Masala Dosa (Large) from Coastal Point 114: ₹286, about 14 min to T. Nagar, Chennai. Shall I order it? Say yes to confirm.",
         "USER  yes",
-        "GENIE Ordered! ORD-B77DDD18AE from Coastal Point 114, ₹286. It should reach you in about 14 minutes. I'll post updates here."
+        "GENIE Ordered! ORD-808096A1EF from Coastal Point 114, ₹286. It should reach you in about 14 minutes. I'll post updates here."
       ]
     },
     {
@@ -1183,23 +1190,23 @@
       "turns": 3,
       "tool_calls": 7,
       "latency_ms": [
-        2646,
+        1769,
         6,
         5
       ],
       "model_latency_ms": [
-        2646
+        1769
       ],
       "cost_usd": 0,
-      "tokens": 5842,
+      "tokens": 5862,
       "fallbacks": 0,
       "transcript": [
         "USER  seafood platter, but I'm allergic to prawns",
-        "GENIE Seafood platters aren't available without shellfish or prawns right now. These are safe for you. Would one of them work? [options: Chettinad Chicken (Combo) | Veg Manchurian (Regular) | Dabeli]",
+        "GENIE I couldn't find a seafood platter available in Mumbai right now. These are safe for you. Would one of them work? [options: Chettinad Chicken (Combo) | Veg Manchurian (Regular) | Dabeli]",
         "USER  1",
         "GENIE Chettinad Chicken (Combo) from Desi Kitchen 74 it is. \n\n1 × Chettinad Chicken (Combo) from Desi Kitchen 74: ₹409, about 45 min to Bandra Kurla Complex, Mumbai. Shall I order it? Say yes to confirm.",
         "USER  yes",
-        "GENIE Ordered! ORD-84FAA8F111 from Desi Kitchen 74, ₹409. It should reach you in about 45 minutes. I'll post updates here."
+        "GENIE Ordered! ORD-B8A4F372A4 from Desi Kitchen 74, ₹409. It should reach you in about 45 minutes. I'll post updates here."
       ]
     }
   ]

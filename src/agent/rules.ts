@@ -13,7 +13,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 export const toOptions = (result: SearchResult, perRestaurant = 1): Option[] =>
   result.restaurants.flatMap((r) =>
     r.matching_dishes.slice(0, perRestaurant).map((d) => ({
-      dish_id: d.id, name: d.name, restaurant: r.name, price: d.price, eta_minutes: d.eta_minutes, spice_level: d.spice_level, rating: d.rating,
+      dish_id: d.id, name: d.name, restaurant: r.name, price: d.price, eta_minutes: d.eta_minutes, spice_level: d.spice_level, rating: d.rating, veg_type: d.veg_type,
     })),
   );
 

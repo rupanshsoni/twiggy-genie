@@ -3,6 +3,7 @@ import { allergensMentioned, dishAllergens, normalizeAllergens } from "../domain
 import { AppError } from "../domain/errors.js";
 import { distanceKm, etaMinutes, travelMinutes } from "../domain/geo.js";
 import { dietAllows, dishViolations, restaurantViolations } from "../domain/guardrails.js";
+import { HINGLISH_GLUE, fromHinglish } from "../domain/hinglish.js";
 import { safeDescription, safeName } from "../domain/sanitize.js";
 import { CUISINES, type Dish, type Profile, type Restaurant } from "../domain/types.js";
 
@@ -23,12 +24,13 @@ export interface SearchFilters {
   limit?: number;
 }
 
-const FILLER = new Set(
-  `a an the some any something anything me i we want need get order please for of with and or in to from food dish dishes meal item items
+const FILLER = new Set([
+  ...HINGLISH_GLUE,
+  ...`a an the some any something anything me i we want need get order please for of with and or in to from food dish dishes meal item items
    lunch dinner breakfast snack restaurant restaurants place spicy mild light nice good best tasty near nearby veg-only vegetarian vegan
    veg non nonveg jain cheap quick fast plate plates
-   under below within less than max upto budget rupee rs inr minute min no without free allergic allergy deliver delivery delivered arrive`.split(/\s+/),
-);
+   under below within less than max upto budget rupee rs inr minute min no without free allergic allergy deliver delivery delivered arrive less more`.split(/\s+/),
+]);
 
 export const tokenize = (text: string) =>
   (text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).map((t) => (t.length > 3 ? t.replace(/ies$/, "y").replace(/([^s])s$/, "$1") : t));
@@ -44,7 +46,7 @@ const orUnset = (value: string | undefined) => (value === undefined || NOT_SET.h
 function readFilters(raw: SearchFilters): SearchFilters {
   const filters = { ...raw, query: orUnset(raw.query), cuisine: orUnset(raw.cuisine), restaurant_id: orUnset(raw.restaurant_id) };
   if (!filters.query) return filters;
-  let text = filters.query;
+  let text = fromHinglish(filters.query);
   const take = (pattern: RegExp) => {
     const match = pattern.exec(text);
     if (match) text = text.replace(match[0], " ");
@@ -169,8 +171,9 @@ export async function createCatalog(db: Db) {
     // Taste words inside the free-text query become real filters unless the caller already set them.
     const vegOnly = filters.veg_only ?? ((words.includes("veg") && !words.includes("non")) || words.includes("vegetarian"));
     const jainOnly = filters.jain_only ?? words.includes("jain");
-    const minSpice = filters.min_spice ?? (words.includes("spicy") && filters.max_spice === undefined ? 3 : 0);
-    const maxSpice = filters.max_spice ?? (words.includes("mild") ? Math.max(2, minSpice) : 5);
+    const milder = /\b(mild|less spicy)\b/i.test(filters.query ?? "");
+    const minSpice = filters.min_spice ?? (words.includes("spicy") && !milder && filters.max_spice === undefined ? 3 : 0);
+    const maxSpice = filters.max_spice ?? (milder ? Math.max(2, minSpice) : 5);
     const cuisine = filters.cuisine ? resolveCuisine(filters.cuisine) : null;
     if (filters.cuisine && !cuisine) {
       throw new AppError("INVALID_INPUT", `Unknown cuisine "${safeName(filters.cuisine)}". Use one of: ${CUISINES.join(", ")}.`);

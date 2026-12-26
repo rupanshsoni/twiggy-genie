@@ -24,7 +24,7 @@ flowchart LR
 | `src/mcp` | Tool definitions and the HTTP transport |
 | `src/agent` | Genie: consent, language, rules engine, model loop |
 | `src/http` | REST routes, sessions, errors |
-| `web` | React app |
+| `web` | React app. `Plate.tsx` draws the cart as a thali, `genie.ts` holds the conversation, `Side.tsx` decides which single action is offered next |
 | `evals`, `tests` | Independent judge, eval runners, test suite |
 
 ## The main idea
@@ -76,6 +76,7 @@ There are two engines. The **model engine** is a tool-calling loop for any OpenA
 A model once said "swapped!" without calling a tool, and the next yes ordered the old dish. Three rules prevent that now:
 
 - A yes counts only for the preview in the message right before it. Any other message voids the preview.
+- If the answer says nothing was found but no search ran in this turn, the text is taken back and the model must search. If it still does not, the rules engine answers.
 - If the answer claims a change but no cart call succeeded, the text is taken back and the model must do it. If it fails twice, the rules engine makes the edit.
 - The model's history holds its real tool calls. Text written by code, such as previews, is left out so it cannot be imitated.
 

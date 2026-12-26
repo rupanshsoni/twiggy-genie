@@ -14,6 +14,10 @@ By Rupansh Soni, for India AI Open Round 2 (AI Engineer, Build).
 
 Live app: _add the URL after deploying_
 
+<img src="docs/genie-laptop.jpg" width="700" alt="Genie on a laptop: a steel thali on a banana leaf holds the four dishes in the cart. The rim says Vegetarian, no peanut, up to ₹1,500. The conversation is on the left, the bill and the Yes, order it button on the right."> <img src="docs/genie-phone.jpg" width="205" alt="The same order on a phone.">
+
+The plate is the cart. Food lands on it when Genie adds a dish, the rules Genie must keep are engraved on the rim, and an empty bowl opens the rest of the menu. After a yes, a lid goes on and the plate travels along the leaf until the order is delivered. All dishes are drawn in code ([web/src/art.ts](web/src/art.ts)), so there are no image files to load.
+
 ## Run it
 
 Needs Node 22 or newer. No database, key or `.env` is required.
@@ -113,21 +117,21 @@ A scripted user talks to Genie over HTTP, picks options and says yes. The judge 
 |---|---|---|---|
 | Task success, 40 intents | **40/40** | **40/40** | 40/40 |
 | Constraint violations | **0** | **0** | 0 |
-| Held-out phrasings | 18/20 | 19/20 | 20/20 |
-| Multi-turn steps, repeated runs | 8, 13, 13 of 13 | 12, 12 of 13 | 13 of 13 |
-| Average tool calls per task | 4.58 | 4.47 | 4.97 |
-| Latency per model message, p50 / p95 | 2.1 / 3.4 s | 2.0 / 4.2 s | under 20 ms |
-| Tokens per task | 6,216 | 7,610 | 0 |
-| Cost per task | $0.00018 | $0 (free plan) | $0 |
-| Messages answered by the fallback | 1 | 0 | |
+| Held-out phrasings | 17/20 | 18/20 | 20/20 |
+| Multi-turn steps, repeated runs | 8, 13, 13, 13, 13 of 13 | 12, 12, 13 of 13 | 13 of 13 |
+| Average tool calls per task | 4.50 | 4.42 | 4.97 |
+| Latency per model message, p50 / p95 | 1.7 / 3.7 s | 2.3 / 5.4 s | under 20 ms |
+| Tokens per task | 6,457 | 8,210 | 0 |
+| Cost per task | $0.00014 | $0 (free plan) | $0 |
+| Messages answered by the fallback | 1 | 1 | |
 
 MCP trap tasks: **15/15**; they do not involve a model. Result files with full transcripts are in [evals/results](evals/results).
 
 How to read these numbers:
 
 - **40/40 is not a generalisation score.** Genie was improved against these 40 intents. The first complete model runs scored 37/40 (Qwen) and 38/40 (Nemotron), and the rules engine started at 23/40. The held-out row is closer to real use, and the rules engine's 20/20 there is flattering, because the same author wrote those sentences knowing the parser.
-- **Models vary between runs.** Earlier held-out runs gave Qwen 18 and 19, and Nemotron 17 and 18. In Qwen's weak multi-turn run it asked which paneer dish to take instead of adding one. The steps after it build on that cart, so one miss counts five times. Nothing wrong was ordered.
-- **One Qwen message** came back empty and was answered by the rules engine. In the app, the next model would answer it.
+- **Models vary between runs.** Held-out runs have given both models between 17 and 19 of 20. In the last one Qwen missed an egg biryani that is on the menu; asked ten more times, it found it ten times. Both models also pick a dish for "order whatever is good" where they should ask first, but nothing is ordered without a yes. In Qwen's weak multi-turn run it asked which paneer dish to take instead of adding one. The steps after it build on that cart, so one miss counts five times. Nothing wrong was ordered.
+- **One message per model** in the 40-intent runs failed and was answered by the rules engine. In the app, the next model would answer it.
 - Code decides more than the model does: a yes, a numbered choice, order status, previews and safe alternatives never depend on it. That is why small models do well here.
 - "Yes" takes a few milliseconds, so latency is shown only for messages a model answered.
 - **Not scored:** Groq (`qwen3.8-27b`, `gpt-oss-120b`), whose free plan allows about 8,000 tokens a minute, roughly one Genie message, and DeepSeek V4.1 Flash on OrcaRouter, whose free tier refused about half the requests. Their apparent passes came from the fallback. Gemini 3.5 Flash-Lite scored 37/40 on a slightly older version, with 3 messages answered by the fallback. These three are late backups only.
@@ -139,6 +143,8 @@ How to read these numbers:
 | **Wrong dish ordered.** Asked to swap paneer, Nemotron answered "swapped to Jeera Rice" but called no tool. The next "yes" ordered the paneer. The 40 intents had not caught it | The old preview was still open, and the model had learned to imitate previews from its own chat history | Any new message voids the open preview. Code compares claims with real cart calls, takes a false one back and has the change made. History now holds real tool calls, not preview text. This became `npm run eval:chat` |
 | **DeepSeek "scored" 40/40** without answering once | Every call failed for lack of credit, and the rules engine answered | Fallback answers are counted and shown next to every score |
 | **"Something spicy under 300" found nothing** in 3 of 10 tries with Qwen, and passed in the 40-intent run | The model sent `cuisine: "None"`, guessed a cuisine, or put the whole sentence into `query`, and search took it literally | The MCP server ignores filler values and turns limits and "no peanuts" inside `query` into real filters, which helps every assistant. Genie drops a cuisine the user never named. Then 12 of 12 |
+| **"I searched, but nothing teekha milta hai"**, next to spicy dishes under the limit. Found by using the new web app | Qwen searched for the words "kuchh teekha" as a dish name. The next time it copied that answer from the chat and did not search at all | Search understands Hinglish taste words, for every assistant. A "nothing found" without a search in the same turn is taken back, like a false cart claim |
+| **"Review order" offered to trim the order** and showed no preview | The button's message went to the model | Code answers checkout, as it does for yes, order status and cancel |
 | **Models gave up** when a dish was unsafe or missing (first try: only 3 of 8 intents passed) | They apologised and offered nothing | Code looks for safe alternatives and shows them as cards |
 | **#15** "chicken biryani for two" in Delhi put Chicken Kathi Rolls in the cart | Search matched "chicken" in the dish and "biryani" in the shop name *Biryani Express*. Delhi has no biryani restaurant | A query must match food or a restaurant name, never a mix. Genie now says it is not available and offers the closest dishes |
 | **#34** "a dessert under 150" in Hyderabad offered ₹272 dishes as "safe for you" | When nothing matched, the last fallback search silently dropped the price limit. No safe dish there costs ₹150 or less | Genie says the limit cannot be met, names the cheapest price, and asks before going above it |
@@ -148,7 +154,7 @@ How to read these numbers:
 ## Tests
 
 ```bash
-npm test             # 101 tests: domain rules, HTTP API, MCP protocol, both agent engines
+npm test             # 103 tests: domain rules, HTTP API, MCP protocol, both agent engines
 npm run typecheck
 ```
 

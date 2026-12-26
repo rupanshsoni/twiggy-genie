@@ -1,6 +1,4 @@
-import "@fontsource-variable/bricolage-grotesque";
-import "@fontsource/mukta/400.css";
-import "@fontsource/mukta/600.css";
+import "@fontsource-variable/anek-latin/standard.css";
 import "./styles.css";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";

@@ -3,6 +3,7 @@ export interface Profile { diet: Diet; allergens: string[]; city: string; addres
 export interface User { id: string; name: string; email: string | null; kind: string }
 export interface Meta { areas: Record<string, string[]>; allergens: string[]; mcp_url: string; genie: { name: string; model: string | null } }
 export interface CartItem { dish_id: string; name: string; quantity: number; unit_price: number; line_total: number; veg_type: "veg" | "egg" | "nonveg"; spice_level: number; added_by: string | null }
+export const ORDER_STAGES = ["PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED"];
 export interface Cart {
   restaurant: { id: string; name: string } | null;
   items: CartItem[]; item_count: number; total: number; eta_minutes: number | null; budget: number | null; over_budget: boolean;
@@ -12,7 +13,7 @@ export interface Order {
   items: Array<{ dish_id: string; name: string; quantity: number; unit_price: number }>;
   total: number; delivery_address: string; eta_minutes: number; can_cancel: boolean; placed_at: string;
 }
-export interface Option { dish_id: string; name: string; restaurant: string; price: number; eta_minutes: number; spice_level: number; rating: number }
+export interface Option { dish_id: string; name: string; restaurant: string; price: number; eta_minutes: number; spice_level: number; rating: number; veg_type?: "veg" | "egg" | "nonveg" }
 export interface Preview { confirmation_id: string; cart: Cart; delivery_address: string; warnings: string[] }
 export interface Step { id?: number; name: string; args: Record<string, unknown>; ok?: boolean; summary?: string; ms?: number }
 export type Card = { type: "preview"; preview: Preview; second: boolean } | { type: "options"; options: Option[] } | { type: "order"; order: Order };
@@ -24,6 +25,7 @@ export type ChatEvent =
   | { type: "retract" }
   | { type: "done"; conversation_id: string; engine: string; fallback: boolean; latency_ms: number }
   | { type: "error"; message: string };
+export interface MenuDish { id: string; name: string; price: number; veg_type: "veg" | "egg" | "nonveg"; spice_level: number; allergens: string[]; rating: number; orderable: boolean }
 export interface Suggestions { title: string; picks: Array<{ dish_id: string; dish: string; price: number; restaurant: string; eta_minutes: number; prompt: string }>; usual: { restaurant: { name: string }; dishes: Array<{ name: string }> } | null }
 
 export class ApiError extends Error {

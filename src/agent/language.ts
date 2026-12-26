@@ -1,4 +1,5 @@
 import { allergensMentioned } from "../domain/allergens.js";
+import { fromHinglish } from "../domain/hinglish.js";
 import { resolveCuisine, tokenize } from "../services/catalog.js";
 
 /** Reads English and Hinglish. Shared by both engines: consent and limits are always read by code, never by the model. */
@@ -73,19 +74,6 @@ export interface FoodRequest {
   browsing: boolean;
 }
 
-const HINGLISH: Array<[RegExp, string]> = [
-  [/\bkam (teekha|tikha|spicy|mirchi)\b/g, "less spicy"],
-  [/\b(teekha|tikha|teekhi|chatpata|chatpati|mirchi wala)\b/g, "spicy"],
-  [/\b(meetha|mithai|mitha)\b/g, "dessert"],
-  [/\b(sasta|saste|sasti)\b/g, "cheap"],
-  [/\b(jaldi|turant)\b/g, "quick"],
-  [/\b(halka|halki)\b/g, "light"],
-  [/\bshakahari\b/g, "vegetarian"],
-  [/\b(murg|murgh|murgi)\b/g, "chicken"],
-  [/\b(chawal)\b/g, "rice"],
-];
-export const fromHinglish = (text: string) => HINGLISH.reduce((t, [from, to]) => t.replace(from, to), text.toLowerCase());
-
 /** Words that carry no food meaning. What is left after removing them is what the user wants to eat. */
 const CHATTER = new Set(
   `a an the and or to for of from with without in on at by is am are be it its this that these those there here my me mine i im i'm we us our you your they them their he she
@@ -99,7 +87,7 @@ const CHATTER = new Set(
    people person persons office team family friends friend party plate plates portion portions serving servings x hi hello hey hii namaste thanks thank ok okay yes no so but if then as do does did dont don't
    restaurant restaurants place places near nearby open menu swap replace change switch instead make
    ll ve re
-   chahiye chaiye mangwa mangao mangwao karo kar kardo khana khane hai hain mujhe mera meri mere hume humein ke ki ka se kam andar tak aur bhai yaar kuch koi ek bhook bhookh lagi wala wali bina ho jaye khilao dedo dena de`.split(/\s+/),
+   chahiye chaiye mangwa mangao mangwao karo kar kardo khana khane hai hain mujhe mera meri mere hume humein ke ki ka se kam andar tak aur bhai yaar kuch kuchh koi ek bhook bhookh lagi wala wali bina ho jaye khilao dedo dena de`.split(/\s+/),
 );
 
 const RESTAURANT_PHRASE = /\b(?:from|at)\s+(?:the\s+)?(.+?)(?=\s*(?:,|\.|!|\?|$)|\s+(?:whatever|please|under|below|with|without|for|in|within|and|that|which|something|anything|jo)\b)/;

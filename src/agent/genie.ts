@@ -27,6 +27,9 @@ export interface TurnSummary {
 /** "I swapped it", "removed", "add kar diya". */
 const CLAIMS_CHANGE = /\b(added|updated|swapped|switched|removed|replaced|changed|emptied|cleared)\b|\bcart\b.{0,12}\bnow\b|\b(add|hata|badal|update|remove|change) kar di/i;
 
+/** "I searched, but nothing fits", "couldn't find it", "nahi mila". */
+const CLAIMS_NOTHING = /\b(i (have )?(searched|checked|looked)|nothing|none of|(can.?t|cannot|couldn.?t|could not|don.?t|do not) (find|see|have)|nah(i|in)|not (available|sold))\b/i;
+
 const rupees = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 
 export type Genie = ReturnType<typeof createGenie>;
@@ -154,9 +157,9 @@ export function createGenie(services: Services, llm: LlmConfig[]) {
 
   async function runEngine(turn: Turn, userId: string, conversationId: string, message: string) {
     // Tapping a card or answering "2" is exact. Code handles it, faster than a model and without a chance to misread it.
-    // Order status and cancelling are facts and actions about a real order, so they never depend on a model either.
+    // Order status, cancelling and checkout are facts and actions about a real order, so they never depend on a model either.
     const command = parseCommand(message);
-    if (!llm.length || parseChoice(message, turn.state.options.length) !== null || command === "track" || command === "cancel_order") {
+    if (!llm.length || parseChoice(message, turn.state.options.length) !== null || command === "track" || command === "cancel_order" || command === "checkout") {
       await runRules(turn, message, catalog.vocabulary);
       return { engine: "rules" as const, fallback: false };
     }
@@ -176,14 +179,21 @@ export function createGenie(services: Services, llm: LlmConfig[]) {
       // "Make it two" and "remove it" are always possible, so there no wording excuses an unchanged cart.
       const edit = parseEdit(message);
       const mustChange = cart.item_count > 0 && edit !== null && edit.kind !== "swap";
-      const falseClaim = () => !turn.mutated && (mustChange || CLAIMS_CHANGE.test(turn.text));
-      if (falseClaim()) {
-        // The model described a change it never made. Take the words back and have it done for real.
-        messages.push({ role: "assistant", content: turn.text }, { role: "user", content: "(No tool was called, so the cart is unchanged. Make the change with a tool now. If it is not possible, say so and do not claim a change.)" });
+      const wantsFood = !edit && !parseFoodRequest(message, catalog.vocabulary).vague;
+      // A change that was never made, or a search that was never run. Models copy both from earlier messages.
+      const falseClaim = () => {
+        if (!turn.mutated && (mustChange || CLAIMS_CHANGE.test(turn.text))) return "No tool was called, so the cart is unchanged. Make the change with a tool now. If it is not possible, say so and do not claim a change.";
+        if (wantsFood && !turn.trace.length && CLAIMS_NOTHING.test(turn.text)) return "You did not search. Earlier results do not count. Call search_restaurants now, then answer from its result.";
+        return null;
+      };
+      const correction = falseClaim();
+      if (correction) {
+        // Take the words back and have it done for real.
+        messages.push({ role: "assistant", content: turn.text }, { role: "user", content: `(${correction})` });
         turn.retract();
         await runLlm(turn, llm, messages, namedFood);
         if (falseClaim()) {
-          if (edit) {
+          if (edit || (wantsFood && !turn.trace.length)) {
             turn.retract();
             await runRules(turn, message, catalog.vocabulary);
             return { engine: "rules" as const, fallback: true };

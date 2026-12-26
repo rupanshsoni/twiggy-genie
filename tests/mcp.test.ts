@@ -63,6 +63,13 @@ it("search copes with how assistants really fill it in", async () => {
   expect(ids(sentence)).toEqual(ids(clean));
   expect(sentence.data.applied).toMatchObject({ max_price: 300, max_eta_minutes: 30, allergens_avoided: ["peanut"] });
 
+  // Hinglish taste words are wishes, not dish names.
+  const hot = await call("search_restaurants", { min_spice: 3, max_price: 400 });
+  expect(ids(hot).length).toBeGreaterThan(0);
+  expect(ids(await call("search_restaurants", { query: "kuchh teekha", max_price: 400 }))).toEqual(ids(hot));
+  const mild = await call("search_restaurants", { query: "kam teekha khana" });
+  expect(mild.data.applied.spice_range).toEqual([0, 2]);
+
   const milk = await call("search_restaurants", { query: "dosa without milk" });
   expect(milk.data.applied.allergens_avoided).toEqual(["dairy"]);
   expect(ids(milk).length).toBeGreaterThan(0);

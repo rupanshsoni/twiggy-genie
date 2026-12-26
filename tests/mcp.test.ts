@@ -49,3 +49,21 @@ it("a session cookie token is not an MCP token", async () => {
   const session = decodeURIComponent(/twiggy_session=([^;]+)/.exec(res.headers.get("set-cookie")!)![1]!);
   expect((await app.api("POST", "/mcp", session, rpc("tools/list"))).status).toBe(401);
 });
+
+it("search copes with how assistants really fill it in", async () => {
+  const { call } = await app.mcp(await app.evalToken({ diet: "veg", allergens: [], city: "Bengaluru", budget: 500 }));
+  const ids = (r: any) => r.data.restaurants.flatMap((x: any) => x.matching_dishes.map((d: any) => d.id));
+  const clean = await call("search_restaurants", { min_spice: 3, max_price: 300, max_eta_minutes: 30, veg_only: true, exclude_allergens: ["peanut"] });
+  expect(ids(clean).length).toBeGreaterThan(0);
+
+  const placeholders = await call("search_restaurants", { query: "", cuisine: "None", restaurant_id: "null", min_spice: 3, max_price: 300, max_eta_minutes: 30, veg_only: true, exclude_allergens: ["peanut"] });
+  expect(ids(placeholders)).toEqual(ids(clean));
+
+  const sentence = await call("search_restaurants", { query: "spicy vegetarian food under ₹300 in 30 minutes, no peanuts" });
+  expect(ids(sentence)).toEqual(ids(clean));
+  expect(sentence.data.applied).toMatchObject({ max_price: 300, max_eta_minutes: 30, allergens_avoided: ["peanut"] });
+
+  const milk = await call("search_restaurants", { query: "dosa without milk" });
+  expect(milk.data.applied.allergens_avoided).toEqual(["dairy"]);
+  expect(ids(milk).length).toBeGreaterThan(0);
+});

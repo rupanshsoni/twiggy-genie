@@ -9,7 +9,9 @@ services:
     envVars:
       - { key: DATABASE_URL, sync: false }   # Neon connection string. Without it, data is lost on every restart.
       - key: LLM_MODELS                      # Tried in this order. The rules engine is the last resort.
-        value: "openrouter:qwen/qwen4-35b-a3b,nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b,groq:qwen/qwen3.8-27b"
+        value: "openrouter:qwen/qwen4-35b-a3b,nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b,groq:qwen/qwen3.8-27b,gemini:gemini-3.5-flash-lite,orcarouter:deepseek/deepseek-v4.1-flash-1214-free"
       - { key: OPENROUTER_API_KEY, sync: false }
       - { key: NVIDIA_API_KEY, sync: false }
       - { key: GROQ_API_KEY, sync: false }
+      - { key: GEMINI_API_KEY, sync: false }
+      - { key: ORCAROUTER_API_KEY, sync: false }

@@ -117,8 +117,6 @@ export function createGenie(services: Services, llm: LlmConfig[]) {
           role: "assistant", content: null,
           tool_calls: steps.map((t, i) => ({
             id: id(i), type: "function", function: { name: t.name, arguments: JSON.stringify(t.args) },
-            // Gemini's documented placeholder for calls that carry no signature. Other providers never see it.
-            extra_content: { google: { thought_signature: "skip_thought_signature_validator" } },
           })),
         },
         ...steps.map((t, i): ChatMessage => ({ role: "tool", tool_call_id: id(i), content: t.summary })),
@@ -169,15 +167,23 @@ export function createGenie(services: Services, llm: LlmConfig[]) {
         ...(await history(conversationId)),
         { role: "user", content: message },
       ];
-      await runLlm(turn, llm, messages);
-      const falseClaim = () => !turn.mutated && CLAIMS_CHANGE.test(turn.text);
+      const namedFood = messages.some((m) => {
+        if (m.role !== "user" || !m.content) return false;
+        const { query, cuisine, restaurant } = parseFoodRequest(m.content, catalog.vocabulary);
+        return Boolean(query || cuisine || restaurant);
+      });
+      await runLlm(turn, llm, messages, namedFood);
+      // "Make it two" and "remove it" are always possible, so there no wording excuses an unchanged cart.
+      const edit = parseEdit(message);
+      const mustChange = cart.item_count > 0 && edit !== null && edit.kind !== "swap";
+      const falseClaim = () => !turn.mutated && (mustChange || CLAIMS_CHANGE.test(turn.text));
       if (falseClaim()) {
         // The model described a change it never made. Take the words back and have it done for real.
         messages.push({ role: "assistant", content: turn.text }, { role: "user", content: "(No tool was called, so the cart is unchanged. Make the change with a tool now. If it is not possible, say so and do not claim a change.)" });
         turn.retract();
-        await runLlm(turn, llm, messages);
+        await runLlm(turn, llm, messages, namedFood);
         if (falseClaim()) {
-          if (parseEdit(message)) {
+          if (edit) {
             turn.retract();
             await runRules(turn, message, catalog.vocabulary);
             return { engine: "rules" as const, fallback: true };
@@ -186,7 +192,7 @@ export function createGenie(services: Services, llm: LlmConfig[]) {
         }
       }
       turn.modelText = turn.text.trim();
-      if (!parseEdit(message)) await showOptions(turn, message);
+      if (!edit) await showOptions(turn, message);
       // The model has no way to order, so a claim that it did is always false. Correct it in the same message.
       if (/\border(ed)?\b.{0,25}\b(placed|confirmed|on its way)\b/i.test(turn.text) && !turn.trace.some((t) => t.name === "track_order")) {
         turn.say("\n\nTo be clear: nothing is ordered yet.");

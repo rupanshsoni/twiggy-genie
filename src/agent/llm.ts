@@ -23,6 +23,8 @@ const FIRST_TOKEN_MS = 8_000;
 const MAX_TOKENS = 1_000;
 const TOTAL_MS = 45_000;
 const COOL_DOWN_MS = 60_000;
+/** With many backups, waiting for each to time out would be worse than an answer from the rules engine. */
+const GIVE_UP_MS = 15_000;
 /** The model never receives place_order. Genie calls it from code after the user says yes. */
 const HIDDEN_TOOLS = new Set(["place_order"]);
 
@@ -102,9 +104,15 @@ async function stream(cfg: LlmConfig, messages: ChatMessage[], tools: unknown[],
   return { content, calls: calls.filter(Boolean) };
 }
 
-/** Only Gemini knows `extra_content`. Other providers may reject it after a switch in the middle of a turn. */
+/**
+ * Only Gemini knows `extra_content`, and it rejects calls without one. After a switch in the middle of a turn, calls made by
+ * another model get Gemini's documented placeholder, and the other way round the field is removed.
+ */
 function forProvider(cfg: LlmConfig, messages: ChatMessage[]): ChatMessage[] {
-  if (cfg.provider === "gemini") return messages;
+  if (cfg.provider === "gemini") {
+    const unsigned = { google: { thought_signature: "skip_thought_signature_validator" } };
+    return messages.map((m) => (m.tool_calls ? { ...m, tool_calls: m.tool_calls.map((call) => ({ ...call, extra_content: call.extra_content ?? unsigned })) } : m));
+  }
   return messages.map((m) => (m.tool_calls ? { ...m, tool_calls: m.tool_calls.map(({ extra_content: _signature, ...call }) => call) } : m));
 }
 
@@ -115,7 +123,9 @@ async function completeWithBackups(chain: LlmConfig[], messages: ChatMessage[], 
   const cooling = (cfg: LlmConfig) => (coolingUntil.get(`${cfg.provider}/${cfg.model}`) ?? 0) > Date.now();
   const order = [...chain.filter((c) => !cooling(c)), ...chain.filter(cooling)];
   let failure = new LlmUnavailable("no model configured");
+  const started = Date.now();
   for (const cfg of order) {
+    if (Date.now() - started > GIVE_UP_MS) break;
     const name = `${cfg.provider}/${cfg.model}`;
     let spoke = false;
     try {
@@ -151,7 +161,8 @@ function compact(result: ToolResult<unknown>): string {
   });
 }
 
-export async function runLlm(turn: Turn, chain: LlmConfig[], messages: ChatMessage[]): Promise<void> {
+/** `namedFood` is false when the user only gave limits or a taste. A cuisine is then the model's own guess and would hide good matches. */
+export async function runLlm(turn: Turn, chain: LlmConfig[], messages: ChatMessage[], namedFood = true): Promise<void> {
   const { tools } = await turn.client.listTools();
   const allowed = new Set(tools.map((t) => t.name).filter((name) => !HIDDEN_TOOLS.has(name)));
   const specs = tools
@@ -179,6 +190,7 @@ export async function runLlm(turn: Turn, chain: LlmConfig[], messages: ChatMessa
       let result: ToolResult<unknown>;
       try {
         const args = JSON.parse(call.function.arguments || "{}");
+        if (name === "search_restaurants" && !namedFood) delete args.cuisine;
         result = allowed.has(name)
           ? await turn.call(name as ToolName, name === "search_restaurants" ? { limit: 5, ...args } : args)
           : { ok: false, error: { code: "NOT_ALLOWED", message: "Only the user can place an order, by answering yes to the preview." } };

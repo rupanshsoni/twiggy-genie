@@ -29,13 +29,15 @@ npm start          # http://localhost:8080
 The app uses embedded Postgres (PGlite) until `DATABASE_URL` is set, and the built-in rules engine until a model is set. To use models, copy `.env.example` to `.env` and list them in the order they should be tried:
 
 ```bash
-LLM_MODELS=openrouter:qwen/qwen4-35b-a3b,nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b,groq:qwen/qwen3.8-27b
+LLM_MODELS=openrouter:qwen/qwen4-35b-a3b,nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b,groq:qwen/qwen3.8-27b,gemini:gemini-3.5-flash-lite,orcarouter:deepseek/deepseek-v4.1-flash-1214-free
 OPENROUTER_API_KEY=...
 NVIDIA_API_KEY=...
 GROQ_API_KEY=...
+GEMINI_API_KEY=...
+ORCAROUTER_API_KEY=...
 ```
 
-If a model fails, or does not start answering within 8 seconds, the next one takes over in the same message. The rules engine is the last resort. Also supported: `gemini`, `groq`, `orcarouter` and `custom` (any OpenAI-compatible address).
+If a model fails, or does not start answering within 8 seconds, the next one takes over in the same message. A model whose key is missing is skipped. After 15 seconds of failures no further model is tried and the rules engine answers. `custom` adds any other OpenAI-compatible address.
 
 For development, run `npm run dev` and `npm run dev:web` side by side.
 
@@ -111,24 +113,24 @@ A scripted user talks to Genie over HTTP, picks options and says yes. The judge 
 |---|---|---|---|
 | Task success, 40 intents | **40/40** | **40/40** | 40/40 |
 | Constraint violations | **0** | **0** | 0 |
-| Held-out phrasings | 18/20 | 17/20 | 20/20 |
-| Multi-turn steps | 12/13 | 13/13 | 13/13 |
-| Average tool calls per task | 4.75 | 4.55 | 4.97 |
-| Latency per model message, p50 / p95 | 1.8 / 5.2 s | 1.8 / 6.5 s | under 20 ms |
-| Tokens per task | 7,091 | 7,445 | 0 |
+| Held-out phrasings | 18/20 | 19/20 | 20/20 |
+| Multi-turn steps, repeated runs | 8, 13, 13 of 13 | 12, 12 of 13 | 13 of 13 |
+| Average tool calls per task | 4.58 | 4.47 | 4.97 |
+| Latency per model message, p50 / p95 | 2.1 / 3.4 s | 2.0 / 4.2 s | under 20 ms |
+| Tokens per task | 6,216 | 7,610 | 0 |
 | Cost per task | $0.00018 | $0 (free plan) | $0 |
-| Messages answered by the fallback | 0 | 2 | |
+| Messages answered by the fallback | 1 | 0 | |
 
 MCP trap tasks: **15/15**; they do not involve a model. Result files with full transcripts are in [evals/results](evals/results).
 
 How to read these numbers:
 
 - **40/40 is not a generalisation score.** Genie was improved against these 40 intents. The first complete model runs scored 37/40 (Qwen) and 38/40 (Nemotron), and the rules engine started at 23/40. The held-out row is closer to real use, and the rules engine's 20/20 there is flattering, because the same author wrote those sentences knowing the parser.
-- **One run each.** Models vary between runs. An earlier held-out run gave 19/20 and 18/20.
-- **Two Nemotron messages** did not start within 8 seconds and were answered by the rules engine. In the app, the other model would answer them.
+- **Models vary between runs.** Earlier held-out runs gave Qwen 18 and 19, and Nemotron 17 and 18. In Qwen's weak multi-turn run it asked which paneer dish to take instead of adding one. The steps after it build on that cart, so one miss counts five times. Nothing wrong was ordered.
+- **One Qwen message** came back empty and was answered by the rules engine. In the app, the next model would answer it.
 - Code decides more than the model does: a yes, a numbered choice, order status, previews and safe alternatives never depend on it. That is why small models do well here.
 - "Yes" takes a few milliseconds, so latency is shown only for messages a model answered.
-- **Not scored:** Groq (`qwen3.8-27b`, the last model backup, and `gpt-oss-120b`), whose free plan allows about 8,000 tokens a minute, roughly one Genie message, and DeepSeek V4.1 Flash on OrcaRouter, whose free tier refused about half the requests. Their apparent passes came from the fallback, so they are not reported.
+- **Not scored:** Groq (`qwen3.8-27b`, `gpt-oss-120b`), whose free plan allows about 8,000 tokens a minute, roughly one Genie message, and DeepSeek V4.1 Flash on OrcaRouter, whose free tier refused about half the requests. Their apparent passes came from the fallback. Gemini 3.5 Flash-Lite scored 37/40 on a slightly older version, with 3 messages answered by the fallback. These three are late backups only.
 
 ### Failures and what changed
 
@@ -136,6 +138,7 @@ How to read these numbers:
 |---|---|---|
 | **Wrong dish ordered.** Asked to swap paneer, Nemotron answered "swapped to Jeera Rice" but called no tool. The next "yes" ordered the paneer. The 40 intents had not caught it | The old preview was still open, and the model had learned to imitate previews from its own chat history | Any new message voids the open preview. Code compares claims with real cart calls, takes a false one back and has the change made. History now holds real tool calls, not preview text. This became `npm run eval:chat` |
 | **DeepSeek "scored" 40/40** without answering once | Every call failed for lack of credit, and the rules engine answered | Fallback answers are counted and shown next to every score |
+| **"Something spicy under 300" found nothing** in 3 of 10 tries with Qwen, and passed in the 40-intent run | The model sent `cuisine: "None"`, guessed a cuisine, or put the whole sentence into `query`, and search took it literally | The MCP server ignores filler values and turns limits and "no peanuts" inside `query` into real filters, which helps every assistant. Genie drops a cuisine the user never named. Then 12 of 12 |
 | **Models gave up** when a dish was unsafe or missing (first try: only 3 of 8 intents passed) | They apologised and offered nothing | Code looks for safe alternatives and shows them as cards |
 | **#15** "chicken biryani for two" in Delhi put Chicken Kathi Rolls in the cart | Search matched "chicken" in the dish and "biryani" in the shop name *Biryani Express*. Delhi has no biryani restaurant | A query must match food or a restaurant name, never a mix. Genie now says it is not available and offers the closest dishes |
 | **#34** "a dessert under 150" in Hyderabad offered ₹272 dishes as "safe for you" | When nothing matched, the last fallback search silently dropped the price limit. No safe dish there costs ₹150 or less | Genie says the limit cannot be met, names the cheapest price, and asks before going above it |
@@ -145,7 +148,7 @@ How to read these numbers:
 ## Tests
 
 ```bash
-npm test             # 100 tests: domain rules, HTTP API, MCP protocol, both agent engines
+npm test             # 101 tests: domain rules, HTTP API, MCP protocol, both agent engines
 npm run typecheck
 ```
 
@@ -156,7 +159,7 @@ Set `TEST_DATABASE_URL` to run them against a real Postgres server. CI runs both
 `render.yaml` and `Dockerfile` are included.
 
 1. Create a Postgres database, for example on Neon, and copy its connection string.
-2. In Render choose **New > Blueprint**, pick this repository, and set `DATABASE_URL`, `OPENROUTER_API_KEY`, `NVIDIA_API_KEY` and `GROQ_API_KEY`. The model order is already in `render.yaml`.
+2. In Render choose **New > Blueprint**, pick this repository, and set `DATABASE_URL`, `OPENROUTER_API_KEY`, `NVIDIA_API_KEY`, `GROQ_API_KEY`, `GEMINI_API_KEY` and `ORCAROUTER_API_KEY`. Only the first two matter much; the rest are late backups. The model order is already in `render.yaml`.
 3. Run `npm run eval:mcp -- --url https://your-app.onrender.com`.
 
 Any other host works with the Dockerfile. Set `PUBLIC_URL` there so the app shows the right MCP address. Schema and dataset load on first boot.

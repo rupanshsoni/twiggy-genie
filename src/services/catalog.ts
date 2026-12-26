@@ -1,5 +1,5 @@
 import type { Db } from "../db/driver.js";
-import { dishAllergens, normalizeAllergens } from "../domain/allergens.js";
+import { allergensMentioned, dishAllergens, normalizeAllergens } from "../domain/allergens.js";
 import { AppError } from "../domain/errors.js";
 import { distanceKm, etaMinutes, travelMinutes } from "../domain/geo.js";
 import { dietAllows, dishViolations, restaurantViolations } from "../domain/guardrails.js";
@@ -26,11 +26,41 @@ export interface SearchFilters {
 const FILLER = new Set(
   `a an the some any something anything me i we want need get order please for of with and or in to from food dish dishes meal item items
    lunch dinner breakfast snack restaurant restaurants place spicy mild light nice good best tasty near nearby veg-only vegetarian vegan
-   veg non nonveg jain cheap quick fast plate plates`.split(/\s+/),
+   veg non nonveg jain cheap quick fast plate plates
+   under below within less than max upto budget rupee rs inr minute min no without free allergic allergy deliver delivery delivered arrive`.split(/\s+/),
 );
 
 export const tokenize = (text: string) =>
   (text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).map((t) => (t.length > 3 ? t.replace(/ies$/, "y").replace(/([^s])s$/, "$1") : t));
+
+/** Assistants often fill optional fields with a word that means "not set". */
+const NOT_SET = new Set(["", "none", "null", "undefined", "any", "all", "n/a", "-"]);
+const orUnset = (value: string | undefined) => (value === undefined || NOT_SET.has(value.trim().toLowerCase()) ? undefined : value);
+
+/**
+ * Assistants also put a whole sentence into `query`: "spicy veg under 300, no peanuts". Limits and exclusions in it become
+ * real filters. Reading them as dish names would find nothing, and dropping "no peanuts" would be unsafe.
+ */
+function readFilters(raw: SearchFilters): SearchFilters {
+  const filters = { ...raw, query: orUnset(raw.query), cuisine: orUnset(raw.cuisine), restaurant_id: orUnset(raw.restaurant_id) };
+  if (!filters.query) return filters;
+  let text = filters.query;
+  const take = (pattern: RegExp) => {
+    const match = pattern.exec(text);
+    if (match) text = text.replace(match[0], " ");
+    return match ? Number(match[1]) : undefined;
+  };
+  const eta = take(/\b(\d{1,3})\s*(?:minutes?|mins?)\b/i);
+  const price = take(/(?:\b(?:under|below|within|less than|max|up ?to|rs\.?|inr)|₹)\s*(?:₹|rs\.?|inr)?\s*(\d{2,5})\b/i);
+  filters.max_eta_minutes ??= eta;
+  filters.max_price ??= price;
+  const avoid = allergensMentioned(text);
+  if (avoid.length) {
+    filters.exclude_allergens = [...(filters.exclude_allergens ?? []), ...avoid];
+    text = tokenize(text).filter((t) => !normalizeAllergens([t]).every((a) => avoid.includes(a))).join(" ");
+  }
+  return { ...filters, query: text };
+}
 
 const CUISINE_WORDS: Record<string, string> = {
   dessert: "Desserts", sweet: "Desserts", mithai: "Desserts", meetha: "Desserts", chinese: "Chinese", seafood: "Seafood",
@@ -131,7 +161,8 @@ export async function createCatalog(db: Db) {
     matching_dishes: Array<ReturnType<typeof dishView>>;
   };
 
-  function search(profile: Profile, filters: SearchFilters) {
+  function search(profile: Profile, raw: SearchFilters) {
+    const filters = readFilters(raw);
     const words = tokenize(filters.query ?? "");
     const tokens = words.filter((t) => !FILLER.has(t));
     const matches = matcher(tokens, profile.city);

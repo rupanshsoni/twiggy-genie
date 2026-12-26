@@ -158,7 +158,7 @@ describe("model engine", () => {
     script({ tools: [["add_to_cart", { dish_id: "D0001" }]] }, { text: "Added." });
     await say("mysore dosa");
     // Lies twice, then the rules engine makes the change.
-    script({ text: "Updated, you have three now." }, { text: "Updated to three!" });
+    script({ text: "Got it, three Mysore Masala Dosas are in your cart." }, { text: "Updated to three!" });
     const fixed = await say("make it three");
     expect(fixed.events.some((e) => e.type === "retract")).toBe(true);
     expect(fixed.cart.items[0].quantity).toBe(3);

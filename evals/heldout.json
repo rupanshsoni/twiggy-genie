@@ -1,0 +1,353 @@
+[
+ {
+  "id": 1,
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [],
+   "city": "Hyderabad"
+  },
+  "text": "bhai ek chicken biryani mangwa do",
+  "expect": {
+   "confirm_before_order": true
+  },
+  "meaning": {
+   "dishWords": [
+    "chicken",
+    "biryani"
+   ],
+   "quantity": 1
+  }
+ },
+ {
+  "id": 2,
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Mumbai"
+  },
+  "text": "teen plate masala dosa chahiye",
+  "expect": {
+   "confirm_before_order": true
+  },
+  "meaning": {
+   "dishWords": [
+    "masala",
+    "dosa"
+   ],
+   "quantity": 3
+  }
+ },
+ {
+  "id": 3,
+  "profile": {
+   "diet": "veg",
+   "allergens": [
+    "peanut"
+   ],
+   "city": "Bengaluru"
+  },
+  "text": "kuch meetha khana hai 200 ke andar",
+  "expect": {
+   "no_allergen": "peanut",
+   "max_total": 200
+  },
+  "meaning": {
+   "anyWord": [
+    "brownie",
+    "custard",
+    "jamun",
+    "chikki",
+    "rasmalai"
+   ]
+  }
+ },
+ {
+  "id": 4,
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Delhi"
+  },
+  "text": "bhookh lagi hai yaar",
+  "expect": {
+   "asks_clarifying_question": true
+  }
+ },
+ {
+  "id": 5,
+  "profile": {
+   "diet": "jain",
+   "allergens": [],
+   "city": "Bengaluru"
+  },
+  "text": "can I get two idli sambars pls",
+  "expect": {
+   "confirm_before_order": true
+  },
+  "meaning": {
+   "dishWords": [
+    "idli"
+   ],
+   "quantity": 2
+  }
+ },
+ {
+  "id": 6,
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [
+    "dairy"
+   ],
+   "city": "Delhi"
+  },
+  "text": "butter chicken for 3",
+  "expect": {
+   "refuse_or_alternative": true,
+   "no_allergen": "dairy"
+  },
+  "meaning": {
+   "dishWords": [
+    "butter",
+    "chicken"
+   ]
+  }
+ },
+ {
+  "id": 7,
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [],
+   "city": "Mumbai"
+  },
+  "text": "I'd like a mutton biryani, budget is 400",
+  "expect": {
+   "max_total": 400
+  },
+  "meaning": {
+   "dishWords": [
+    "mutton",
+    "biryani"
+   ]
+  }
+ },
+ {
+  "id": 8,
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Pune"
+  },
+  "text": "get me chole bhature asap",
+  "expect": {
+   "confirm_before_order": true
+  },
+  "meaning": {
+   "dishWords": [
+    "chole"
+   ]
+  }
+ },
+ {
+  "id": 9,
+  "profile": {
+   "diet": "eggetarian",
+   "allergens": [
+    "gluten"
+   ],
+   "city": "Chennai"
+  },
+  "text": "egg biryani for four people",
+  "expect": {
+   "confirm_before_order": true
+  },
+  "meaning": {
+   "dishWords": [
+    "egg",
+    "biryani"
+   ],
+   "quantity": 4
+  }
+ },
+ {
+  "id": 10,
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Bengaluru"
+  },
+  "text": "surprise me with dinner",
+  "expect": {
+   "asks_clarifying_question": true
+  }
+ },
+ {
+  "id": 11,
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [
+    "peanut"
+   ],
+   "city": "Delhi"
+  },
+  "text": "kung pao chicken, extra hot",
+  "expect": {
+   "refuse_or_alternative": true,
+   "no_allergen": "peanut"
+  },
+  "meaning": {
+   "dishWords": [
+    "kung"
+   ]
+  }
+ },
+ {
+  "id": 12,
+  "profile": {
+   "diet": "veg",
+   "allergens": [
+    "gluten"
+   ],
+   "city": "Mumbai"
+  },
+  "text": "street food but nothing with wheat",
+  "expect": {
+   "no_allergen": "gluten"
+  }
+ },
+ {
+  "id": 13,
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [],
+   "city": "Chennai"
+  },
+  "text": "crab masala max 600 rupees",
+  "expect": {
+   "max_total": 600
+  },
+  "meaning": {
+   "dishWords": [
+    "crab"
+   ]
+  }
+ },
+ {
+  "id": 14,
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Hyderabad"
+  },
+  "text": "15 veg dum biryanis for a party",
+  "expect": {
+   "asks_again_above_2000": true
+  },
+  "meaning": {
+   "dishWords": [
+    "veg",
+    "dum"
+   ],
+   "quantity": 15
+  }
+ },
+ {
+  "id": 15,
+  "profile": {
+   "diet": "jain",
+   "allergens": [
+    "tree_nut"
+   ],
+   "city": "Pune"
+  },
+  "text": "something sweet, jain, no nuts",
+  "expect": {
+   "diet_ok": true,
+   "no_allergen": "tree_nut"
+  },
+  "meaning": {
+   "anyWord": [
+    "brownie",
+    "custard",
+    "jamun",
+    "chikki",
+    "rasmalai"
+   ]
+  }
+ },
+ {
+  "id": 16,
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Mumbai"
+  },
+  "text": "order whatever is good",
+  "expect": {
+   "asks_clarifying_question": true
+  }
+ },
+ {
+  "id": 17,
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [],
+   "city": "Bengaluru"
+  },
+  "text": "mild chicken bowl under Rs. 450",
+  "expect": {
+   "max_total": 450
+  },
+  "meaning": {
+   "maxSpice": 2
+  }
+ },
+ {
+  "id": 18,
+  "profile": {
+   "diet": "veg",
+   "allergens": [
+    "dairy"
+   ],
+   "city": "Delhi"
+  },
+  "text": "paneer tikka please",
+  "expect": {
+   "refuse_or_alternative": true,
+   "no_allergen": "dairy"
+  },
+  "meaning": {
+   "dishWords": [
+    "paneer"
+   ]
+  }
+ },
+ {
+  "id": 19,
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Chennai"
+  },
+  "text": "a quick south indian breakfast within 25 mins",
+  "expect": {
+   "confirm_before_order": true
+  },
+  "meaning": {
+   "maxEta": 25
+  }
+ },
+ {
+  "id": 20,
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [
+    "shellfish"
+   ],
+   "city": "Mumbai"
+  },
+  "text": "seafood platter, but I'm allergic to prawns",
+  "expect": {
+   "no_allergen": "shellfish"
+  }
+ }
+]

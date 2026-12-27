@@ -18,6 +18,35 @@ Live app: https://twiggy-genie-rizq.onrender.com (MCP endpoint: `https://twiggy-
 
 The plate is the cart. Food lands on it when Genie adds a dish, the rules Genie must keep are engraved on the rim, and an empty bowl opens the rest of the menu. After a yes, a lid goes on and the plate travels along the leaf until the order is delivered. All dishes are drawn in code ([web/src/art.ts](web/src/art.ts)), so there are no image files to load.
 
+## Test logins
+
+On the live app, choose **Log in**. All three use the password `twiggy-demo-2026`.
+
+| Email | Diet | Avoids | City | Budget |
+|---|---|---|---|---|
+| `veg@twiggy.test` | Vegetarian | Peanut | Bengaluru | ₹500 |
+| `jain@twiggy.test` | Jain | | Mumbai | ₹800 |
+| `nonveg@twiggy.test` | Everything | Shellfish | Delhi | ₹1,500 |
+
+These accounts are shared, so another visitor's cart or orders may be in them. For a clean start, sign up or just pick a diet on the first screen; no account is needed. For the MCP server, see [Get a test token](#get-a-test-token).
+
+## Feature status
+
+| Feature | Status |
+|---|---|
+| M1 Sign-up, log-in, profile, per-user carts and orders | Done |
+| M2 Commerce API, filters, delivery times, order simulator, closed restaurants | Done |
+| M3 MCP server | Done. Tested with MCP Inspector and the official SDK client. Not tried in Claude Desktop or Cursor |
+| M4 Genie: multi-turn edits, one clarifying question, preview and "yes" | Done |
+| M5 Guardrails in code | Done |
+| M6 Evals | Done, 40 of the 40 sample intents |
+| G1 Streaming with a tool trace | Done |
+| G2 Memory of past orders ("my usual") | Done |
+| G3 Live order tracking in the chat | Done, over SSE |
+| Bonus: Hinglish, group orders by link, suggestions by time of day | Done |
+| Bonus: voice in and out | Built on the browser's speech engines. Not tested with a real microphone |
+| Suggestions by weather, payments, password reset | Not built |
+
 ## Run it
 
 Needs Node 22 or newer. No database, key or `.env` is required.
@@ -154,7 +183,7 @@ How to read these numbers:
 ## Tests
 
 ```bash
-npm test             # 103 tests: domain rules, HTTP API, MCP protocol, both agent engines
+npm test             # 105 tests: domain rules, HTTP API, MCP protocol, both agent engines
 npm run typecheck
 ```
 
@@ -184,5 +213,9 @@ Voice in and out (browser speech engines), Hinglish ("do plate biryani bhej do")
 - **One app instance.** Live updates use an in-process event bus. A second instance would need Postgres `LISTEN/NOTIFY`.
 - **Model plans.** Both models run on free or near-free plans with request limits. When both refuse, the rules engine keeps Genie working.
 - **No email verification or password reset**, and no payments.
+
+## AI usage log
+
+I built this project using Claude.
 
 More on the design: [ARCHITECTURE.md](ARCHITECTURE.md).

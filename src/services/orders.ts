@@ -31,6 +31,14 @@ export type OrderService = ReturnType<typeof createOrders>;
 
 export function createOrders(db: Db, catalog: CatalogService, events: EventBus) {
   /**
+   * Until when some order can still be moving. After that the ticker leaves the database alone, so a serverless Postgres
+   * can go to sleep. A new process first assumes there are orders from before it started.
+   */
+  let busyUntil = 0;
+  const expectOrders = () => { busyUntil = Date.now() + config.simStageSeconds.reduce((a, b) => a + b, 0) * 1000 + 60_000; };
+  expectOrders();
+
+  /**
    * Moves one order through every stage that is due. The WHERE clause on the old status makes each step happen once even
    * if the ticker and a track_order call race. Stage times come from the schedule, so a sleeping server catches up.
    */
@@ -93,6 +101,7 @@ export function createOrders(db: Db, catalog: CatalogService, events: EventBus) 
 
   return {
     async create(q: Queryable, userId: string, profile: Profile, cart: CartSnapshot) {
+      expectOrders();
       const id = `ORD-${randomBytes(5).toString("hex").toUpperCase()}`;
       const now = new Date();
       const restaurant = cart.restaurant!;
@@ -162,6 +171,9 @@ export function createOrders(db: Db, catalog: CatalogService, events: EventBus) 
       return { orders: await Promise.all(matching.slice(0, options.limit ?? 5).map(view)), usual };
     },
 
+    /** False when every order must be finished, so there is nothing to ask the database. */
+    mayBeMoving: (now = Date.now()) => now < busyUntil,
+
     /** One simulator tick: advances every order that is due. */
     async tick(now = Date.now()) {
       const due = await db.query<OrderRow>("SELECT * FROM orders WHERE next_transition_at <= $1 ORDER BY next_transition_at LIMIT 200", [new Date(now)]);
@@ -174,7 +186,7 @@ export function createOrders(db: Db, catalog: CatalogService, events: EventBus) 
 export function startSimulator(orders: OrderService) {
   let busy = false;
   const timer = setInterval(async () => {
-    if (busy) return;
+    if (busy || !orders.mayBeMoving()) return;
     busy = true;
     try {
       await orders.tick();

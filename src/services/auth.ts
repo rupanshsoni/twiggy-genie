@@ -46,6 +46,14 @@ export function buildProfile(input: ProfileInput): Profile {
   };
 }
 
+/** Logins for judges, listed in the README. Not a secret: nothing here is real, and anyone can sign up. */
+export const DEMO_PASSWORD = "twiggy-demo-2026";
+const DEMO_USERS: Array<{ email: string; name: string; profile: ProfileInput }> = [
+  { email: "veg@twiggy.test", name: "Veg Demo", profile: { diet: "veg", allergens: ["peanut"], city: "Bengaluru", budget: 500 } },
+  { email: "jain@twiggy.test", name: "Jain Demo", profile: { diet: "jain", allergens: [], city: "Mumbai", budget: 800 } },
+  { email: "nonveg@twiggy.test", name: "Nonveg Demo", profile: { diet: "nonveg", allergens: ["shellfish"], city: "Delhi", budget: 1500 } },
+];
+
 export type AuthService = ReturnType<typeof createAuth>;
 
 export function createAuth(db: Db) {
@@ -84,6 +92,16 @@ export function createAuth(db: Db) {
       const [existing] = await db.query("SELECT 1 FROM users WHERE email = $1", [email]);
       if (existing) throw new AppError("CONFLICT", "An account with this email already exists. Log in instead.");
       return db.tx((q) => insertUser(q, { name: input.name.trim(), kind: "member", email, passwordHash }, profile));
+    },
+
+    /** Creates the demo logins that do not exist yet. */
+    async ensureDemoUsers() {
+      for (const demo of DEMO_USERS) {
+        const [existing] = await db.query("SELECT 1 FROM users WHERE email = $1", [demo.email]);
+        if (existing) continue;
+        const passwordHash = await hashPassword(DEMO_PASSWORD);
+        await db.tx((q) => insertUser(q, { name: demo.name, kind: "member", email: demo.email, passwordHash }, buildProfile(demo.profile)));
+      }
     },
 
     async logIn(email: string, password: string) {

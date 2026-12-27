@@ -4,6 +4,8 @@ import { createServices } from "./services/index.js";
 import { startSimulator } from "./services/orders.js";
 
 const services = await createServices({ databaseUrl: config.databaseUrl, dir: config.pgliteDir });
+// Two servers starting at once can collide here. The logins exist either way, so that must not stop the start.
+await services.auth.ensureDemoUsers().catch((err) => console.error("demo logins:", (err as Error).message));
 const stopSimulator = startSimulator(services.orders);
 const server = createApp(services).listen(config.port, () => {
   console.log(`Twiggy is up on ${config.publicUrl}`);

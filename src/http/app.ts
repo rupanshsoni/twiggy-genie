@@ -73,8 +73,9 @@ export function createApp(services: Services, options: { llm?: LlmConfig[] } = {
   }));
   app.use(express.json({ limit: "256kb" }));
 
-  app.get("/api/health", async (_req, res) => {
-    await services.db.query("SELECT 1");
+  // The host calls this every few seconds, so it only asks the database when told to: ?db=1.
+  app.get("/api/health", async (req, res) => {
+    if (req.query.db) await services.db.query("SELECT 1");
     res.json({ ok: true, genie: genie.engine });
   });
   app.get("/api/meta", (_req, res) => {

@@ -116,6 +116,8 @@ Layer 1 is a filter and can be beaten. Layer 2 is the one that matters.
 
 Each order stores when its next step is due. A one-second ticker moves due orders, and `track_order` does the same on read, so a server that slept catches up with correct times. Every step updates `WHERE status = <old status>`, so a step cannot run twice and a cancelled order cannot come back. Steps go to browsers over SSE.
 
+When no order can still be moving, the ticker stops asking the database, and the host's health check does not touch it either. Neon can then sleep, which keeps the live app inside its free compute hours.
+
 ## MCP transport
 
 Stateless Streamable HTTP with JSON answers. Each POST authenticates and builds a server bound to that user. There are no sessions to lose on a restart. It also accepts simple clients: no handshake needed, a missing `Accept` header is filled in, and camelCase argument names are mapped.

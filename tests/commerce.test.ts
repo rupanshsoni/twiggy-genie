@@ -1,3 +1,4 @@
+import { DEMO_PASSWORD } from "../src/services/auth.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { config } from "../src/config.js";
 import { indiaHour } from "../src/services/suggestions.js";
@@ -138,6 +139,20 @@ describe("order lifecycle", () => {
     const { body } = await app.api("GET", `/api/orders/${order_id}`, token);
     expect(body.timeline.map((t: any) => t.status)).toEqual(seen);
     expect((await app.api("POST", `/api/orders/${order_id}/cancel`, token, {})).body.error.code).toBe("NOT_CANCELLABLE");
+  });
+  it("leaves the database alone once every order must be finished", async () => {
+    const token = await app.evalToken(veg);
+    await placeOrder(token);
+    const lifetime = config.simStageSeconds.reduce((a, b) => a + b, 0) * 1000;
+    expect(app.services.orders.mayBeMoving(Date.now() + lifetime)).toBe(true);
+    expect(app.services.orders.mayBeMoving(Date.now() + lifetime + 120_000)).toBe(false);
+  });
+  it("creates the README logins once, and they work", async () => {
+    await app.services.auth.ensureDemoUsers();
+    await app.services.auth.ensureDemoUsers();
+    const login = await app.api("POST", "/api/auth/login", undefined, { email: "jain@twiggy.test", password: DEMO_PASSWORD });
+    expect(login.status).toBe(200);
+    expect(login.body.profile).toMatchObject({ diet: "jain", city: "Mumbai", budget: 800 });
   });
   it("cancels early orders and never revives them", async () => {
     const token = await app.evalToken(veg);

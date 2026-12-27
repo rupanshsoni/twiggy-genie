@@ -12,7 +12,7 @@ By Rupansh Soni, for India AI Open Round 2 (AI Engineer, Build).
 | **MCP server** | `/mcp`, Streamable HTTP, one bearer token per user, 11 tools with typed inputs and outputs |
 | **Genie** | Streaming web chat on the same MCP tools, with a visible tool trace and a live cart |
 
-Live app: _add the URL after deploying_
+Live app: https://twiggy-genie-rizq.onrender.com (MCP endpoint: `https://twiggy-genie-rizq.onrender.com/mcp`). It runs on a free server, so the first visit after a quiet spell can take about a minute.
 
 <img src="docs/genie-laptop.jpg" width="700" alt="Genie on a laptop: a steel thali on a banana leaf holds the four dishes in the cart. The rim says Vegetarian, no peanut, up to ₹1,500. The conversation is on the left, the bill and the Yes, order it button on the right."> <img src="docs/genie-phone.jpg" width="205" alt="The same order on a phone.">
 
